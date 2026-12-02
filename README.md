@@ -27,6 +27,7 @@
 | [`frontend/`](./frontend) | React, Next.js, 렌더링, 성능 최적화 등 |
 | [`build-tools/`](./build-tools) | Vite, Babel, Webpack, 모노레포 등 빌드 도구 |
 | [`backend/`](./backend) | 서버, API, DB 등 |
+| [`fde/`](./fde) | FDE 공부: Python 백엔드, LLM API, RAG, Agent·MCP, 배포 |
 | [`data/`](./data) | 데이터 처리 · 분석 |
 | [`algorithm/`](./algorithm) | 자료구조 · 알고리즘 패턴 |
 | [`_template/`](./_template) | 실험 README 틀 |
