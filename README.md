@@ -10,12 +10,14 @@
 
 | 기간 | 분류 | 실험 | 한 줄 요약 |
 | --- | --- | --- | --- |
+| 2026-12-01 ~ 12-06 | frontend | [ts-pattern-es-toolkit](./frontend/ts-pattern-es-toolkit) | ts-pattern `.exhaustive()`로 빠진 분기를 컴파일 에러로 잡기, es-toolkit과 lodash의 쓰는 법·타입·번들 크기 비교 |
 | 2026-11-27 ~ 11-28 | frontend | [jest](./frontend/jest) | Vitest로 쓴 테스트를 Jest·babel-jest로 옮기고, `jest.mock`으로 API 모킹 |
 | 2026-11-19 ~ 11-29 | build-tools | [pnpm-turborepo-vitest](./build-tools/pnpm-turborepo-vitest) | pnpm + Turborepo 모노레포, Vitest·Testing Library 테스트, GitHub Actions 품질 게이트, ui 패키지 Storybook |
 | 2026-10-26 ~ 11-19 | frontend | [next-10-to-14](./frontend/next-10-to-14) | Next 10 → 14 버전업 (Pages 유지 → App Router 이전) |
 
 **바로 가기**
 
+- [ts-pattern-es-toolkit 실험](./frontend/ts-pattern-es-toolkit): switch와 ts-pattern이 빠진 분기를 잡는 조건, groupBy·pick의 인자와 타입 차이, debounce 실행 횟수, 번들 크기(lodash 72 KB vs es-toolkit 0.7 KB)
 - [jest 실험](./frontend/jest): Vitest에는 없던 설정 3가지(Babel 변환, 타입 검사, CSS import), mock 기록이 테스트 사이에 남는 문제, 속도 비교
 - [pnpm-turborepo-vitest 실험](./build-tools/pnpm-turborepo-vitest): workspace 연결, turbo 캐시 측정, 테스트 21개, 머지가 막히는 CI, Storybook story 8개와 play 함수
 - [next-10-to-14 실험](./frontend/next-10-to-14): Next 10 → 14에서 실제로 깨지는 지점, Node·React·TypeScript를 올리는 순서, Pages Router → App Router 이전
