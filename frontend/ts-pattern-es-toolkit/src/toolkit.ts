@@ -11,7 +11,20 @@ const products = [
 ]
 
 // ✍️ 1. groupBy: category별로 묶는다 (두 라이브러리의 두 번째 인자 모양을 비교)
+console.log('lodash groupBy', lodashGroupBy(products, 'category'))
+// console.log('es-toolkit groupBy', groupBy(products, 'category')) // ❌ es-toolkit은 문자열 키를 받지 않는다 (ts 2345)
+console.log(
+  'es-toolkit groupBy',
+  groupBy(products, (item) => item.category),
+)
 
 // ✍️ 2. pick: 상품 하나에서 name, price만 꺼낸다
+console.log('lodash pick', lodashPick(products[0], ['name', 'price']))
+console.log('es-toolkit pick', pick(products[0], ['name', 'price']))
 
 // ✍️ 3. debounce: 짧은 간격으로 5번 부르면 몇 번 실행되는지 본다
+const runLodash = lodashDebounce(() => console.log('lodash 실행'), 100)
+for (let i = 0; i < 5; i++) runLodash()
+
+const runToolkit = debounce(() => console.log('es-toolkit 실행'), 100)
+for (let i = 0; i < 5; i++) runToolkit()

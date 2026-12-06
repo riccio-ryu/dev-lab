@@ -11,11 +11,27 @@ export type OrderStatus =
 // ✍️ 1. switch로 상태마다 안내 문구를 돌려준다
 export function labelBySwitch(status: OrderStatus): string {
   // TODO
+  switch (status.type) {
+    case 'pending':
+      return '결제 대기'
+    case 'paid':
+      return `결제 완료 (${status.paidAt})`
+    case 'shipping':
+      return `배송 중 (${status.trackingNo})`
+    case 'canceled':
+      return `취소 (${status.reason})`
+  }
 }
 
 // ✍️ 2. 같은 일을 match().with().exhaustive()로 한다
 export function labelByMatch(status: OrderStatus): string {
   // TODO
+  return match(status)
+    .with({ type: 'pending' }, () => '결제 대기')
+    .with({ type: 'paid' }, (paid) => `결제 완료 (${paid.paidAt})`)
+    .with({ type: 'shipping' }, (shipping) => `배송 중 (${shipping.trackingNo})`)
+    .with({ type: 'canceled' }, (canceled) => `취소 (${canceled.reason})`)
+    .exhaustive()
 }
 
 const samples: OrderStatus[] = [
