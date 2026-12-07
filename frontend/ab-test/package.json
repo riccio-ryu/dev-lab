@@ -11,7 +11,9 @@
     "build": "next build",
     "start": "next start",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "analyze": "tsx scripts/analyze.ts",
+    "simulate": "tsx scripts/simulate.ts"
   },
   "dependencies": {
     "next": "^16.5.0",
