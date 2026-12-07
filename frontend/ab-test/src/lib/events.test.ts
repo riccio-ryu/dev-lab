@@ -1,4 +1,4 @@
-import { mkdtemp } from 'node:fs/promises'
+import { mkdtemp, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -73,5 +73,16 @@ describe('readEvents / appendEvent', () => {
     const events = await readEvents(file)
     expect(events).toHaveLength(2)
     expect(events[1].visitorId).toBe('v2')
+  })
+})
+
+describe('readEvents 깨진 줄', () => {
+  it('JSON이 아닌 줄(쓰다 끊긴 줄)은 건너뛴다', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'ab-'))
+    const file = path.join(dir, 'events.json')
+    await appendEvent(file, ev('A', 'exposure', 'v1'))
+    await writeFile(file, '{"experiment":"server-but\n', { flag: 'a' })
+    await appendEvent(file, ev('B', 'exposure', 'v2'))
+    expect(await readEvents(file)).toHaveLength(2)
   })
 })

@@ -50,7 +50,14 @@ export async function readEvents(file: string): Promise<AbEvent[]> {
   return text
     .split('\n')
     .filter((line) => line.trim() !== '')
-    .map((line) => parseEvent(JSON.parse(line)))
+    .map((line) => {
+      // 서버가 쓰다가 끊긴 줄이나 손으로 고친 줄 하나 때문에 전체 분석이 죽지 않게 건너뛴다
+      try {
+        return parseEvent(JSON.parse(line))
+      } catch {
+        return null
+      }
+    })
     .filter((e): e is AbEvent => e !== null)
 }
 

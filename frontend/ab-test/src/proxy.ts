@@ -6,8 +6,12 @@ import { assignVariant, newVisitorId, readVariant } from './lib/variant'
 export function proxy(request: NextRequest) {
   const toSet: Record<string, string> = {}
 
-  const visitorId = request.cookies.get(VISITOR_COOKIE)?.value || newVisitorId()
-  if (!request.cookies.has(VISITOR_COOKIE)) toSet[VISITOR_COOKIE] = visitorId
+  // 쿠키가 없거나 빈 값(visitor_id=)이면 새로 만들어 저장한다. has()로만 보면 빈 값이 영영 고쳐지지 않는다
+  let visitorId = request.cookies.get(VISITOR_COOKIE)?.value
+  if (!visitorId) {
+    visitorId = newVisitorId()
+    toSet[VISITOR_COOKIE] = visitorId
+  }
 
   if (request.nextUrl.pathname === '/server') {
     const { name, cookie } = EXPERIMENTS.server

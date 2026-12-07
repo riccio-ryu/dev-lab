@@ -22,6 +22,12 @@ for (const { name } of Object.values(EXPERIMENTS)) {
     console.log(`| ${variant} | ${exposures} | ${clicks} | ${percent(conversionRate(clicks, exposures))} |`)
   }
 
+  // 한 브라우저로만 확인하면 한쪽 그룹만 쌓인다. 이때 z·p(0, 1)를 찍으면 「차이 없음」처럼 읽혀서 따로 알린다
+  if (result.A.exposures === 0 || result.B.exposures === 0) {
+    console.log('\n한쪽 그룹 노출 0명 → 아직 비교할 수 없음')
+    continue
+  }
+
   const { z, p } = zTest(result.A, result.B)
   console.log(`\nz = ${z.toFixed(3)}, p = ${p.toFixed(4)}`)
   console.log(p < 0.05 ? 'p < 0.05 → 차이가 있다고 볼 만함' : 'p ≥ 0.05 → 우연일 수 있음 (차이가 있다고 보기 어렵다)')
