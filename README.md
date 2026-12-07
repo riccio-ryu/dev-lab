@@ -10,6 +10,7 @@
 
 | 기간 | 분류 | 실험 | 한 줄 요약 |
 | --- | --- | --- | --- |
+| 2026-12-06 ~ 12-07 | frontend | [ab-test](./frontend/ab-test) | 쿠키·해시로 A/B 그룹 고정, proxy.ts(서버) vs useEffect(클라이언트) 깜빡임 비교, 전환율·z-검정, 표본 크기 시뮬레이션 |
 | 2026-12-01 ~ 12-06 | frontend | [ts-pattern-es-toolkit](./frontend/ts-pattern-es-toolkit) | ts-pattern `.exhaustive()`로 빠진 분기를 컴파일 에러로 잡기, es-toolkit과 lodash의 쓰는 법·타입·번들 크기 비교 |
 | 2026-11-27 ~ 11-28 | frontend | [jest](./frontend/jest) | Vitest로 쓴 테스트를 Jest·babel-jest로 옮기고, `jest.mock`으로 API 모킹 |
 | 2026-11-19 ~ 11-29 | build-tools | [pnpm-turborepo-vitest](./build-tools/pnpm-turborepo-vitest) | pnpm + Turborepo 모노레포, Vitest·Testing Library 테스트, GitHub Actions 품질 게이트, ui 패키지 Storybook |
@@ -17,6 +18,7 @@
 
 **바로 가기**
 
+- [ab-test 실험](./frontend/ab-test): 해시 그룹 나누기에서 틀린 두 가지(정밀도, 짝/홀), 서버·클라이언트 분기의 깜빡임, NaN이 생기는 곳, 100명이면 3번 중 1번은 A가 이긴 것처럼 보이는 시뮬레이션
 - [ts-pattern-es-toolkit 실험](./frontend/ts-pattern-es-toolkit): switch와 ts-pattern이 빠진 분기를 잡는 조건, groupBy·pick의 인자와 타입 차이, debounce 실행 횟수, 번들 크기(lodash 72 KB vs es-toolkit 0.7 KB)
 - [jest 실험](./frontend/jest): Vitest에는 없던 설정 3가지(Babel 변환, 타입 검사, CSS import), mock 기록이 테스트 사이에 남는 문제, 속도 비교
 - [pnpm-turborepo-vitest 실험](./build-tools/pnpm-turborepo-vitest): workspace 연결, turbo 캐시 측정, 테스트 21개, 머지가 막히는 CI, Storybook story 8개와 play 함수
