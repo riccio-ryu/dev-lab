@@ -19,7 +19,9 @@ describe('assignVariant', () => {
   })
 
   it('실험이 다르면 같은 방문자도 다른 그룹이 될 수 있다', () => {
-    const differ = visitors(1000).filter((id) => assignVariant(id, 'server-button') !== assignVariant(id, 'client-button'))
+    const differ = visitors(1000).filter(
+      (id) => assignVariant(id, 'server-button') !== assignVariant(id, 'client-button'),
+    )
     expect(differ.length).toBeGreaterThan(0)
   })
 })
