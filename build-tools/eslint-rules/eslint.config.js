@@ -5,6 +5,7 @@ import jsxA11y from 'eslint-plugin-jsx-a11y'
 import reactHooks from 'eslint-plugin-react-hooks'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
+import noRawPriceFormat from './rules/no-raw-price-format.js'
 
 const lodashMessage = 'lodash 대신 es-toolkit을 쓰세요. (번들 크기, frontend/ts-pattern-es-toolkit 실험 참고)'
 
@@ -20,6 +21,16 @@ export default tseslint.config(
   jsxA11y.flatConfigs.recommended,
   importPlugin.flatConfigs.recommended,
   importPlugin.flatConfigs.typescript,
+
+  // 로컬 플러그인: npm 패키지로 만들지 않고 객체를 바로 넘긴다. 'lab'이 룰 이름 앞에 붙는다.
+  {
+    plugins: {
+      lab: { rules: { 'no-raw-price-format': noRawPriceFormat } },
+    },
+    rules: {
+      'lab/no-raw-price-format': 'error',
+    },
+  },
 
   {
     languageOptions: {
