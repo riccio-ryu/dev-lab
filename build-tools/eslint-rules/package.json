@@ -10,12 +10,17 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "lint:bad": "eslint --no-ignore examples/bad",
-    "test": "vitest run"
+    "test": "vitest run",
+    "lint:oxlint": "oxlint examples/bad",
+    "lint:biome": "biome lint examples/bad",
+    "format:check": "prettier --check examples/bad",
+    "bench": "tsx scripts/bench.ts"
   },
   "dependencies": {
     "react": "^19.3.1"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
     "@eslint/js": "^9.39.5",
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.3",
@@ -25,6 +30,9 @@
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
+    "oxlint": "^1.97.0",
+    "prettier": "^3.10.2",
+    "tsx": "^4.23.15",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.75.0",
     "vitest": "^5.1.2"
