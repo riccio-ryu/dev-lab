@@ -1,0 +1,16 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "react", "jsx-a11y", "import"],
+  "jsPlugins": [{ "name": "lab", "specifier": "./rules/oxlint-plugin.js" }],
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "warn",
+    "jsx-a11y/alt-text": "error",
+    "jsx-a11y/click-events-have-key-events": "error",
+    "jsx-a11y/no-static-element-interactions": "error",
+    "import/no-duplicates": "warn",
+    "typescript/no-explicit-any": "error",
+    "no-restricted-imports": ["error", { "paths": [{ "name": "lodash", "message": "lodash 대신 es-toolkit을 쓰세요." }] }],
+    "lab/no-raw-price-format": "error"
+  }
+}

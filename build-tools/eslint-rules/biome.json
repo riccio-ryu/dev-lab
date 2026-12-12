@@ -1,0 +1,17 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "plugins": ["./rules/no-raw-price-format.grit"],
+  "files": { "includes": ["examples/bad/**"] },
+  "linter": {
+    "rules": {
+      "style": {
+        "noRestrictedImports": {
+          "level": "error",
+          "options": { "paths": { "lodash": "lodash 대신 es-toolkit을 쓰세요." } }
+        }
+      }
+    }
+  },
+  "formatter": { "indentStyle": "space", "lineWidth": 120 },
+  "javascript": { "formatter": { "quoteStyle": "single", "semicolons": "asNeeded" } }
+}

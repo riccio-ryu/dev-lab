@@ -1,0 +1,50 @@
+name: eslint-rules
+
+# 이 workflow는 main 보호 규칙의 필수 체크가 아니다.
+# 그래서 pnpm-turborepo-vitest.yml처럼 changes job으로 우회할 필요 없이 paths로 바로 거른다.
+# (필수 체크에 paths를 걸면 다른 폴더만 고친 PR에서 체크가 안 떠서 머지가 막힌다)
+# job 이름도 필수 체크 이름(check)과 겹치지 않게 lint로 짓는다.
+on:
+  pull_request:
+    paths:
+      - 'build-tools/eslint-rules/**'
+      - '.github/workflows/eslint-rules.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'build-tools/eslint-rules/**'
+      - '.github/workflows/eslint-rules.yml'
+
+permissions:
+  contents: read
+
+# 같은 PR에 새로 푸시하면 이전 실행은 취소한다
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: build-tools/eslint-rules
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: build-tools/eslint-rules/.nvmrc
+          cache: npm
+          cache-dependency-path: build-tools/eslint-rules/package-lock.json
+
+      - run: npm ci
+
+      - run: npm run typecheck
+
+      # examples/bad(일부러 어긴 코드)는 eslint.config.js의 ignores로 빠진다
+      - run: npm run lint
+
+      # 커스텀 룰 no-raw-price-format의 RuleTester 테스트
+      - run: npm test

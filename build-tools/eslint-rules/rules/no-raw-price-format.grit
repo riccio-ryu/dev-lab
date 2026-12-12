@@ -1,0 +1,10 @@
+// Biome 플러그인(GritQL). ESLint 룰 파일은 Biome에서 못 돌려서 같은 규칙을 패턴으로 다시 쓴다.
+// `price + '원'` 모양만 잡는다. 템플릿 리터럴 안의 `${x}원`은 GritQL 패턴으로 표현하기 어렵다.
+language js
+
+or {
+  `$left + "원"`,
+  `$left + '원'`
+} as $expr where {
+  register_diagnostic(span=$expr, message="금액은 formatPrice로 표시하세요. ('원'을 직접 붙이지 않습니다)")
+}

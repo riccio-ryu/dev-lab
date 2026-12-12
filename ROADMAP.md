@@ -31,11 +31,10 @@
 
 | # | 주제 | 핵심 질문 | 폴더 | 방식 | 예정 |
 | --- | --- | --- | --- | --- | --- |
-| 1 | ESLint 룰 | ESLint·Biome·Oxlint·Prettier는 각각 무엇을 하나? 팀 규칙을 커스텀 룰로 강제하려면? | `build-tools/eslint-rules` | 공부 + 실험 | |
-| 2 | 웹 접근성 (KWCAG) | 레이블·포커스·대체 텍스트·명도 대비를 axe와 Lighthouse로 검사하고 고치면? 스크린 리더로는 어떻게 들리나? | `frontend/a11y-kwcag` | 실험 | |
-| 3 | Lighthouse 성능 | LCP·CLS·INP는 무엇이고, 측정할 때마다 점수가 흔들리는 이유는? LCP 요소는 어떻게 줄이나? | `frontend/a11y-kwcag` 안에 정리 | 공부 + 실험 | |
-| 4 | E2E 테스트 (Playwright) | 실제 브라우저에서 사용자 흐름을 확인하려면? 접근성 검사(axe)도 CI에 넣을 수 있나? | 미정 | 실험 | |
-| 5 | 전역 상태 (Zustand · Jotai) | 여러 컴포넌트가 같이 쓰는 상태는 어디에 두나? 두 라이브러리는 무엇이 다른가? | 미정 | 실험 | |
+| 1 | 웹 접근성 (KWCAG) | 레이블·포커스·대체 텍스트·명도 대비를 axe와 Lighthouse로 검사하고 고치면? 스크린 리더로는 어떻게 들리나? | `frontend/a11y-kwcag` | 실험 | |
+| 2 | Lighthouse 성능 | LCP·CLS·INP는 무엇이고, 측정할 때마다 점수가 흔들리는 이유는? LCP 요소는 어떻게 줄이나? | `frontend/a11y-kwcag` 안에 정리 | 공부 + 실험 | |
+| 3 | E2E 테스트 (Playwright) | 실제 브라우저에서 사용자 흐름을 확인하려면? 접근성 검사(axe)도 CI에 넣을 수 있나? | 미정 | 실험 | |
+| 4 | 전역 상태 (Zustand · Jotai) | 여러 컴포넌트가 같이 쓰는 상태는 어디에 두나? 두 라이브러리는 무엇이 다른가? | 미정 | 실험 | |
 
 ## 💤 나중에
 
@@ -56,12 +55,14 @@
 | 차트 라이브러리 어댑터 | 라이브러리를 바꿔도 화면 코드는 그대로 두려면? |
 | 웹뷰 ↔ 네이티브 브릿지 | `postMessage`로 메시지 규약을 어떻게 설계하나? |
 | BFF (Node.js) | 여러 API 응답을 화면에 맞게 묶는 얇은 서버를 만들면? |
+| ESLint 룰을 모노레포에 적용 | `no-raw-price-format`을 `pnpm-turborepo-vitest`의 web에 붙이면 실제 코드에서 무엇이 걸리나? 공유 설정 패키지(`packages/eslint-config`)로 나누면? (`eslint-rules` 확장) |
 | Vue + React 한 모노레포 | `apps/vue-shop`을 붙여 `@lab/utils`만 같이 쓰면? (`pnpm-turborepo-vitest` 확장) |
 
 ## ✅ 끝남
 
 | 끝난 날 | 주제 | 폴더 |
 | --- | --- | --- |
+| 2026-12-12 | ESLint 룰 (플러그인·`no-restricted-imports`·AST 커스텀 룰 + RuleTester, Oxlint·Biome·Prettier 비교, 폴더 전용 CI) | [build-tools/eslint-rules](./build-tools/eslint-rules) |
 | 2026-12-07 | A/B 테스트 (쿠키·해시 그룹 나누기, 서버·클라이언트 분기, z-검정, 표본 크기 시뮬레이션) | [frontend/ab-test](./frontend/ab-test) |
 | 2026-12-06 | ts-pattern · es-toolkit (exhaustive 검사, lodash와 쓰는 법·타입·번들 크기 비교) | [frontend/ts-pattern-es-toolkit](./frontend/ts-pattern-es-toolkit) |
 | 2026-11-29 | Storybook (ui 패키지 stories, play 함수) | [build-tools/pnpm-turborepo-vitest](./build-tools/pnpm-turborepo-vitest) |
