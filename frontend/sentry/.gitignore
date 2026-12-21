@@ -1,2 +1,5 @@
 # Sentry Config File
 .env.sentry-build-plugin
+
+# 원본 스크린샷(위치 등 개인정보 포함) — 공개 저장소에 올리지 않는다
+images/_private/
