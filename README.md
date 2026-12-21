@@ -10,6 +10,7 @@
 
 | 기간 | 분류 | 실험 | 한 줄 요약 |
 | --- | --- | --- | --- |
+| 2026-12-17 ~ 12-21 | frontend | [sentry](./frontend/sentry) | Next 16에 `@sentry/nextjs` 연결, 브라우저·서버 에러 네 종류 수집 경로, 소스맵 전후 비교, fingerprint로 이슈 묶기, tunnel, 알림 규칙 |
 | 2026-12-11 ~ 12-12 | build-tools | [eslint-rules](./build-tools/eslint-rules) | flat config에 플러그인 4개, `no-restricted-imports`로 팀 규칙, AST 커스텀 룰 + RuleTester, 같은 위반 예제로 ESLint·Oxlint·Biome·Prettier 비교, 폴더 전용 CI |
 | 2026-12-06 ~ 12-07 | frontend | [ab-test](./frontend/ab-test) | 쿠키·해시로 A/B 그룹 고정, proxy.ts(서버) vs useEffect(클라이언트) 깜빡임 비교, 전환율·z-검정, 표본 크기 시뮬레이션 |
 | 2026-12-01 ~ 12-06 | frontend | [ts-pattern-es-toolkit](./frontend/ts-pattern-es-toolkit) | ts-pattern `.exhaustive()`로 빠진 분기를 컴파일 에러로 잡기, es-toolkit과 lodash의 쓰는 법·타입·번들 크기 비교 |
@@ -19,6 +20,7 @@
 
 **바로 가기**
 
+- [sentry 실험](./frontend/sentry): 소스맵이 빠지면 같은 에러가 새 이슈로 쪼개짐, 인라인 + 같은 코드 줄이라 다른 함수의 에러가 한 이슈로 묶임 → fingerprint로 나누기, 마법사가 넣은 deprecated 설정 2개
 - [eslint-rules 실험](./build-tools/eslint-rules): 금액 문자열을 막는 커스텀 룰(fix 대신 suggestion, `formatPrice` 예외, 오탐), Oxlint는 룰 파일을 그대로 돌리고 Biome은 GritQL로 다시 써야 함, ESLint 853ms vs Oxlint 116ms vs Biome 60ms
 - [ab-test 실험](./frontend/ab-test): 해시 그룹 나누기에서 틀린 두 가지(정밀도, 짝/홀), 서버·클라이언트 분기의 깜빡임, NaN이 생기는 곳, 100명이면 3번 중 1번은 A가 이긴 것처럼 보이는 시뮬레이션
 - [ts-pattern-es-toolkit 실험](./frontend/ts-pattern-es-toolkit): switch와 ts-pattern이 빠진 분기를 잡는 조건, groupBy·pick의 인자와 타입 차이, debounce 실행 횟수, 번들 크기(lodash 72 KB vs es-toolkit 0.7 KB)
