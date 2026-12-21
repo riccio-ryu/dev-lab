@@ -11,9 +11,8 @@ Sentry.init({
   // [실험] 1 = 요청 100%를 기록한다. 운영(오늘운)에서는 0.1 정도로 낮춘다. 무료 플랜 사용량이 빨리 찬다.
   tracesSampleRate: 1,
 
-  // Issues 화면에서 production / development 로 거를 수 있게 한다.
-  // next dev = development, next build + next start = production
-  environment: process.env.NODE_ENV,
+  // environment는 일부러 안 넣는다. SDK가 SENTRY_ENVIRONMENT → (NEXT_PUBLIC_)VERCEL_TARGET_ENV·VERCEL_ENV → NODE_ENV 순서로 알아서 정한다.
+  // 직접 NODE_ENV를 넣으면 Vercel preview 배포도 production으로 찍힌다(preview의 NODE_ENV도 production이라서).
 
   // 광고 차단 우회: sentry.io 대신 우리 서버로 보내고, 서버(serveTunnelIntegration)가 Sentry로 넘긴다
   tunnel: true,

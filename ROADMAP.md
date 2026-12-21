@@ -31,10 +31,15 @@
 
 | # | 주제 | 핵심 질문 | 폴더 | 방식 | 예정 |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 웹 접근성 (KWCAG) | 레이블·포커스·대체 텍스트·명도 대비를 axe와 Lighthouse로 검사하고 고치면? 스크린 리더로는 어떻게 들리나? | `frontend/a11y-kwcag` | 실험 | |
-| 2 | Lighthouse 성능 | LCP·CLS·INP는 무엇이고, 측정할 때마다 점수가 흔들리는 이유는? LCP 요소는 어떻게 줄이나? | `frontend/a11y-kwcag` 안에 정리 | 공부 + 실험 | |
-| 3 | E2E 테스트 (Playwright) | 실제 브라우저에서 사용자 흐름을 확인하려면? 접근성 검사(axe)도 CI에 넣을 수 있나? | 미정 | 실험 | |
-| 4 | 전역 상태 (Zustand · Jotai) | 여러 컴포넌트가 같이 쓰는 상태는 어디에 두나? 두 라이브러리는 무엇이 다른가? | 미정 | 실험 | |
+| 1 | 커머스 주문서 (TanStack Query) | 쿠폰·포인트·배송비 금액 계산은 어디서 「진짜」로 하나? 더블 클릭·새로고침에도 결제가 두 번 안 되게 하려면(버튼 잠금 + 멱등성 키)? 결제 실패 뒤 상태는 어떻게 되돌리나? | `frontend/commerce-checkout` | 실험 | |
+| 2 | 결제 API 서버 (Node + PostgreSQL) | 승인·취소·조회 REST API를 어떻게 설계하나? 같은 요청이 두 번 오면 서버는 무엇으로 알아보나? 트랜잭션과 동시 취소, 인덱스 전후(EXPLAIN ANALYZE), offset vs cursor 페이지네이션 | `backend/payment-api` | 실험 | |
+| 3 | 로그·지표 (Grafana + Loki) | 로그·지표·트레이스는 각각 무엇을 답하나? FE 에러는 Sentry, 서버 로그는 Loki로 나누는 이유는? | `build-tools/grafana-loki` | 실험 | |
+| 4 | 웹 접근성 (KWCAG) | 레이블·포커스·대체 텍스트·명도 대비를 axe와 Lighthouse로 검사하고 고치면? 스크린 리더로는 어떻게 들리나? | `frontend/a11y-kwcag` | 실험 | |
+| 5 | Lighthouse 성능 | LCP·CLS·INP는 무엇이고, 측정할 때마다 점수가 흔들리는 이유는? LCP 요소는 어떻게 줄이나? | `frontend/a11y-kwcag` 안에 정리 | 공부 + 실험 | |
+| 6 | E2E 테스트 (Playwright) | 실제 브라우저에서 사용자 흐름을 확인하려면? 접근성 검사(axe)도 CI에 넣을 수 있나? | 미정 | 실험 | |
+| 7 | 전역 상태 (Zustand · Jotai) | 여러 컴포넌트가 같이 쓰는 상태는 어디에 두나? 두 라이브러리는 무엇이 다른가? | 미정 | 실험 | |
+
+1번 주문서의 가짜 결제 API를 2번 서버로 바꾸면 프론트·서버의 중복 결제 방지를 한 번에 볼 수 있다.
 
 ## 💤 나중에
 
@@ -45,7 +50,6 @@
 | 렌더링 전략 | 같은 페이지를 SSG·ISR·SSR·CSR로 만들면 빌드 결과와 응답 시점이 어떻게 다른가? |
 | 이벤트 루프 | 마이크로태스크와 매크로태스크는 어떤 순서로 실행되나? |
 | 배포 후 청크 로드 에러 · 캐시 버스팅 | 옛 HTML이 지워진 청크를 요청하면 무슨 일이 생기고, 어떻게 복구하나? 해시 파일명은 언제 바뀌나? |
-| 서버 상태 vs 클라이언트 상태 (TanStack Query) | 서버에서 온 데이터와 화면 상태를 왜 나누나? staleTime·gcTime은 무엇인가? |
 | 제어 vs 비제어 컴포넌트 | 같은 폼을 두 방식으로 만들면 렌더 횟수가 어떻게 다른가? |
 | Next.js 보안 | middleware 인증 우회(CVE-2025-29927), 서버 환경 변수가 번들로 새는 경우, SSRF |
 | Babel | 최소 설정으로 무엇이 바뀌나? 플러그인을 직접 만들면? |
@@ -56,12 +60,14 @@
 | 웹뷰 ↔ 네이티브 브릿지 | `postMessage`로 메시지 규약을 어떻게 설계하나? |
 | BFF (Node.js) | 여러 API 응답을 화면에 맞게 묶는 얇은 서버를 만들면? |
 | ESLint 룰을 모노레포에 적용 | `no-raw-price-format`을 `pnpm-turborepo-vitest`의 web에 붙이면 실제 코드에서 무엇이 걸리나? 공유 설정 패키지(`packages/eslint-config`)로 나누면? (`eslint-rules` 확장) |
+| 컨테이너 배포 (Docker · kind · ArgoCD) | 컨테이너는 무엇을 해결하나? Deployment·Service·Ingress의 역할, push 배포(GitHub Actions)와 GitOps(ArgoCD)의 차이 |
 | Vue + React 한 모노레포 | `apps/vue-shop`을 붙여 `@lab/utils`만 같이 쓰면? (`pnpm-turborepo-vitest` 확장) |
 
 ## ✅ 끝남
 
 | 끝난 날 | 주제 | 폴더 |
 | --- | --- | --- |
+| 2026-12-21 | Sentry (에러 수집 경로, 소스맵, fingerprint, tunnel, 알림) | [frontend/sentry](./frontend/sentry) |
 | 2026-12-12 | ESLint 룰 (플러그인·`no-restricted-imports`·AST 커스텀 룰 + RuleTester, Oxlint·Biome·Prettier 비교, 폴더 전용 CI) | [build-tools/eslint-rules](./build-tools/eslint-rules) |
 | 2026-12-07 | A/B 테스트 (쿠키·해시 그룹 나누기, 서버·클라이언트 분기, z-검정, 표본 크기 시뮬레이션) | [frontend/ab-test](./frontend/ab-test) |
 | 2026-12-06 | ts-pattern · es-toolkit (exhaustive 검사, lodash와 쓰는 법·타입·번들 크기 비교) | [frontend/ts-pattern-es-toolkit](./frontend/ts-pattern-es-toolkit) |
