@@ -49,13 +49,15 @@ export function Success({ orderId, paymentKey, amount, scenario }: Props) {
   }, [order.data?.status, queryClient])
 
   const paid = confirm.data ?? (order.data?.status === 'PAID' ? order.data : null)
+  // 금액은 주소창(amount)이 아니라 서버가 승인한 값으로 보여 준다. 주소창 값은 사용자가 고칠 수 있다(시나리오 5)
+  const paidTotal = paid && ('total' in paid ? paid.total : paid.breakdown.total)
 
   return (
     <main>
       <h1>결제 결과</h1>
       {paid ? (
         <>
-          <p style={{ fontSize: 20 }}>✅ 결제 완료 · {formatPrice(amount)}</p>
+          <p style={{ fontSize: 20 }}>✅ 결제 완료 · {formatPrice(paidTotal ?? 0)}</p>
           <p>주문번호 {orderId}</p>
           {'approvedAt' in paid && paid.approvedAt && <p>승인 시각 {new Date(paid.approvedAt).toLocaleString('ko-KR')}</p>}
         </>
