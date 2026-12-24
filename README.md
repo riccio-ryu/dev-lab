@@ -10,6 +10,7 @@
 
 | 기간 | 분류 | 실험 | 한 줄 요약 |
 | --- | --- | --- | --- |
+| 2026-12-23 ~ 12-25 | frontend | [commerce-checkout](./frontend/commerce-checkout) | 장바구니 → 주문서 → 가짜 PG 결제창 → 승인, 쿠폰·포인트·배송비 금액 계산과 테스트, 멱등성 키로 더블 클릭·새로고침·동시 요청 막기, 타임아웃 뒤 상태 조회, TanStack Query 낙관적 업데이트 |
 | 2026-12-17 ~ 12-21 | frontend | [sentry](./frontend/sentry) | Next 16에 `@sentry/nextjs` 연결, 브라우저·서버 에러 네 종류 수집 경로, 소스맵 전후 비교, fingerprint로 이슈 묶기, tunnel, 알림 규칙 |
 | 2026-12-11 ~ 12-12 | build-tools | [eslint-rules](./build-tools/eslint-rules) | flat config에 플러그인 4개, `no-restricted-imports`로 팀 규칙, AST 커스텀 룰 + RuleTester, 같은 위반 예제로 ESLint·Oxlint·Biome·Prettier 비교, 폴더 전용 CI |
 | 2026-12-06 ~ 12-07 | frontend | [ab-test](./frontend/ab-test) | 쿠키·해시로 A/B 그룹 고정, proxy.ts(서버) vs useEffect(클라이언트) 깜빡임 비교, 전환율·z-검정, 표본 크기 시뮬레이션 |
@@ -20,6 +21,7 @@
 
 **바로 가기**
 
+- [commerce-checkout 실험](./frontend/commerce-checkout): 손으로 계산한 기대값이 틀린 곳(할인 후 배송비, 정률 할인 범위), `Math.max`가 가린 포인트 버그, StrictMode에서 승인이 두 번 나가도 한 번만 처리, 주소창 금액을 믿으면 안 되는 이유
 - [sentry 실험](./frontend/sentry): 소스맵이 빠지면 같은 에러가 새 이슈로 쪼개짐, 인라인 + 같은 코드 줄이라 다른 함수의 에러가 한 이슈로 묶임 → fingerprint로 나누기, 마법사가 넣은 deprecated 설정 2개
 - [eslint-rules 실험](./build-tools/eslint-rules): 금액 문자열을 막는 커스텀 룰(fix 대신 suggestion, `formatPrice` 예외, 오탐), Oxlint는 룰 파일을 그대로 돌리고 Biome은 GritQL로 다시 써야 함, ESLint 853ms vs Oxlint 116ms vs Biome 60ms
 - [ab-test 실험](./frontend/ab-test): 해시 그룹 나누기에서 틀린 두 가지(정밀도, 짝/홀), 서버·클라이언트 분기의 깜빡임, NaN이 생기는 곳, 100명이면 3번 중 1번은 A가 이긴 것처럼 보이는 시뮬레이션
