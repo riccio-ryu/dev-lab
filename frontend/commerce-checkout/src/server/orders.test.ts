@@ -215,6 +215,65 @@ describe('✍️ confirmPayment (Task 5)', () => {
     expect(getStore().ownedPoint).toBe(4000)
   })
 
+  // ── 최종 리뷰에서 찾은 구멍 ──
+  function readyPaymentFor(orderKey: string) {
+    const created = createOrder(getStore(), orderKey, { couponCode: 'FIX5000', point: 3000, expectedTotal: 30000 })
+      .body as { orderId: string; total: number }
+    return { orderId: created.orderId, amount: created.total, paymentKey: authorizeOnce(created.orderId, created.total) }
+  }
+  function authorizeOnce(orderId: string, amount: number) {
+    const auth = authorize(getStore(), { orderId, amount, result: 'success' }).body as { redirectUrl: string }
+    return new URL(auth.redirectUrl, 'http://x').searchParams.get('paymentKey')!
+  }
+
+  it('second order with same coupon and points → 409 COUPON_USED, point not negative', async () => {
+    const a = readyPaymentFor('order-key-a') // 결제창에서 성공만 누르고 아직 승인 전
+    const b = readyPaymentFor('order-key-b')
+    expect((await confirmPayment(getStore(), 'confirm-b', b)).status).toBe(200)
+
+    const r = await confirmPayment(getStore(), 'confirm-a', a)
+    expect(r.status).toBe(409)
+    expect(r.body).toMatchObject({ code: 'COUPON_USED' })
+    expect(getStore().ownedPoint).toBe(4000)
+  })
+
+  it('points spent by another order → 409 POINT_INSUFFICIENT', async () => {
+    const create = (key: string) =>
+      createOrder(getStore(), key, { couponCode: null, point: 7000, expectedTotal: 31000 }).body as {
+        orderId: string
+        total: number
+      }
+    const a = create('order-key-a')
+    const b = create('order-key-b')
+    const pa = { orderId: a.orderId, amount: a.total, paymentKey: authorizeOnce(a.orderId, a.total) }
+    const pb = { orderId: b.orderId, amount: b.total, paymentKey: authorizeOnce(b.orderId, b.total) }
+    expect((await confirmPayment(getStore(), 'confirm-b', pb)).status).toBe(200)
+
+    const r = await confirmPayment(getStore(), 'confirm-a', pa)
+    expect(r.status).toBe(409)
+    expect(r.body).toMatchObject({ code: 'POINT_INSUFFICIENT' })
+    expect(getStore().ownedPoint).toBe(0)
+  })
+
+  it('same order, two paymentKeys, different keys at once → one 200, one 409, point deducted once', async () => {
+    const p = readyPaymentFor('order-key-a')
+    const secondKey = authorizeOnce(p.orderId, p.amount) // 결제창에서 「결제 성공」을 한 번 더 눌렀다
+    const [a, b] = await Promise.all([
+      confirmPayment(getStore(), 'confirm-1', p, { delayMs: 50 }),
+      confirmPayment(getStore(), 'confirm-2', { ...p, paymentKey: secondKey }, { delayMs: 50 }),
+    ])
+    expect([a.status, b.status].sort()).toEqual([200, 409])
+    expect(getStore().ownedPoint).toBe(4000)
+  })
+
+  it('same key, different amount after done → 422 IDEMPOTENCY_KEY_REUSED', async () => {
+    const p = readyPaymentFor('order-key-a')
+    expect((await confirmPayment(getStore(), 'confirm-1', p)).status).toBe(200)
+    const r = await confirmPayment(getStore(), 'confirm-1', { ...p, amount: 1000 })
+    expect(r.status).toBe(422)
+    expect(r.body).toMatchObject({ code: 'IDEMPOTENCY_KEY_REUSED' })
+  })
+
   it('uses order total, not current cart', async () => {
     const p = readyPayment()
     // 주문을 만든 뒤 다른 탭에서 장바구니에 청바지를 담았다

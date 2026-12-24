@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { fetchOrder, postConfirm } from '@/lib/api'
+import { ApiError, fetchOrder, postConfirm } from '@/lib/api'
 import { getConfirmKey } from '@/lib/confirmKey'
 import { formatPrice } from '@/lib/format'
 import { isTodoError } from '@/lib/todo'
@@ -25,8 +25,10 @@ export function Success({ orderId, paymentKey, amount, scenario }: Props) {
       ),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['cart'] }),
     onError: (e) => {
-      // 응답이 늦을 뿐 서버는 처리 중일 수 있다. 새로 승인을 보내지 않고 주문 상태를 조회한다.
-      if (e.name === 'TimeoutError') setWaiting(true)
+      // 서버가 아직 처리 중이다: 응답이 늦거나(타임아웃), 같은 키의 요청이 처리 중(409 IN_PROGRESS, 처리 중 새로고침).
+      // 실패가 아니므로 새로 승인을 보내지 않고 주문 상태를 조회한다.
+      const stillProcessing = e.name === 'TimeoutError' || (e instanceof ApiError && e.code === 'IN_PROGRESS')
+      if (stillProcessing) setWaiting(true)
     },
   })
 
@@ -41,7 +43,9 @@ export function Success({ orderId, paymentKey, amount, scenario }: Props) {
     queryKey: ['order', orderId],
     queryFn: () => fetchOrder(orderId),
     enabled: waiting,
-    refetchInterval: (q) => (q.state.data?.status === 'PAID' ? false : 2000),
+    // 결과가 정해졌거나(PAID·FAILED) 조회가 실패하면(초기화 뒤 404 등) 멈춘다
+    refetchInterval: (q) =>
+      q.state.status === 'error' || q.state.data?.status === 'PAID' || q.state.data?.status === 'FAILED' ? false : 2000,
   })
 
   useEffect(() => {
@@ -61,6 +65,10 @@ export function Success({ orderId, paymentKey, amount, scenario }: Props) {
           <p>주문번호 {orderId}</p>
           {'approvedAt' in paid && paid.approvedAt && <p>승인 시각 {new Date(paid.approvedAt).toLocaleString('ko-KR')}</p>}
         </>
+      ) : waiting && order.data?.status === 'FAILED' ? (
+        <p style={{ color: 'crimson' }}>결제가 승인되지 않았습니다.</p>
+      ) : waiting && order.isError ? (
+        <p style={{ color: 'crimson' }}>주문 상태를 확인하지 못했습니다: {order.error.message}</p>
       ) : waiting ? (
         <p>⏳ 결제 확인 중… (응답이 늦어 주문 상태를 조회하고 있습니다)</p>
       ) : confirm.isError ? (

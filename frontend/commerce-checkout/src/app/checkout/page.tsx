@@ -1,6 +1,6 @@
 'use client'
 
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
 import { useState } from 'react'
 import { fetchCart, postOrder } from '@/lib/api'
@@ -18,6 +18,7 @@ const PRICING_MESSAGES: Record<string, string> = {
 }
 
 export default function CheckoutPage() {
+  const queryClient = useQueryClient()
   const cart = useQuery({ queryKey: ['cart'], queryFn: fetchCart })
   const [couponCode, setCouponCode] = useState<CouponCode | null>(null)
   const [point, setPoint] = useState(0)
@@ -26,6 +27,8 @@ export default function CheckoutPage() {
 
   const placeOrder = useMutation({
     mutationFn: (expectedTotal: number) => postOrder(orderKey, { couponCode, point, expectedTotal }),
+    // 금액 불일치(다른 탭에서 장바구니 변경 등)면 최신 장바구니를 다시 불러와 금액을 새로 보여 준다
+    onError: () => queryClient.invalidateQueries({ queryKey: ['cart'] }),
     onSuccess: ({ orderId, total }) => {
       location.assign(`/fake-pg?${new URLSearchParams({ orderId, amount: String(total) })}`)
     },

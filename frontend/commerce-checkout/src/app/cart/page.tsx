@@ -5,11 +5,14 @@ import Link from 'next/link'
 import { fetchCart, patchQuantity, type Cart } from '@/lib/api'
 import { formatPrice } from '@/lib/format'
 
+const CART_QUANTITY = ['cart-quantity']
+
 export default function CartPage() {
   const queryClient = useQueryClient()
   const cart = useQuery({ queryKey: ['cart'], queryFn: fetchCart })
 
   const changeQuantity = useMutation({
+    mutationKey: CART_QUANTITY,
     mutationFn: ({ productId, quantity }: { productId: string; quantity: number }) =>
       patchQuantity(productId, quantity),
 
@@ -34,7 +37,12 @@ export default function CartPage() {
     },
 
     // ③ 성공이든 실패든: 서버 값으로 다시 맞춘다
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['cart'] }),
+    // 연타 중에 앞선 요청이 끝날 때마다 다시 불러오면, 아직 응답 전인 낙관적 값이 잠깐 덮인다.
+    // 마지막 요청이 끝날 때만 서버 값으로 맞춘다.
+    onSettled: () => {
+      if (queryClient.isMutating({ mutationKey: CART_QUANTITY }) === 1)
+        return queryClient.invalidateQueries({ queryKey: ['cart'] })
+    },
   })
 
   if (cart.isPending) return <p>불러오는 중…</p>
@@ -55,7 +63,10 @@ export default function CartPage() {
               <span style={{ flex: 1 }}>
                 {line.name} · {formatPrice(line.price)}
               </span>
-              <button onClick={() => changeQuantity.mutate({ productId: line.productId, quantity: line.quantity - 1 })}>
+              <button
+                disabled={line.quantity <= 1}
+                onClick={() => changeQuantity.mutate({ productId: line.productId, quantity: line.quantity - 1 })}
+              >
                 −
               </button>
               <span>{line.quantity}</span>

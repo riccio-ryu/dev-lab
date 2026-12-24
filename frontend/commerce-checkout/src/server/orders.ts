@@ -89,8 +89,14 @@ export async function confirmPayment(
   input: ConfirmInput,
   opts: { delayMs?: number } = {},
 ): Promise<ApiResult> {
+  const fingerprint = JSON.stringify({ orderId: input.orderId, paymentKey: input.paymentKey, amount: input.amount })
   const saved = store.confirmKeys.get(idempotencyKey)
-  if (saved?.state === 'done') return saved.result
+  if (saved?.state === 'done') {
+    // 같은 키인데 내용(금액)이 다르면 처음 결과를 돌려주지 않고 거절한다 (주문 생성과 같은 규칙)
+    if (saved.fingerprint !== fingerprint)
+      return fail(422, 'IDEMPOTENCY_KEY_REUSED', '같은 키로 다른 승인 요청을 보낼 수 없습니다')
+    return saved.result
+  }
   if (saved?.state === 'processing') return fail(409, 'IN_PROGRESS', '같은 승인 요청을 처리하고 있습니다')
 
   const order = store.orders.get(input.orderId)
@@ -100,12 +106,27 @@ export async function confirmPayment(
     return fail(400, 'INVALID_PAYMENT_KEY', '이 주문의 결제 키가 아닙니다')
   if (input.amount !== order.breakdown.total) return fail(400, 'AMOUNT_MISMATCH', '결제 금액이 주문 금액과 다릅니다') // 장바구니가 아니라 "주문"의 금액
 
+  const unavailable = checkStillAvailable(store, order)
+  if (unavailable) return unavailable
+
   store.confirmKeys.set(idempotencyKey, { state: 'processing' })
   if (opts.delayMs) await new Promise((resolve) => setTimeout(resolve, opts.delayMs))
 
+  // 기다리는 동안 다른 키의 요청이 이 주문을 승인했거나, 다른 주문이 쿠폰·포인트를 썼을 수 있다.
+  // 바꾸기 직전에 다시 확인한다. 여기서 아래 갱신까지는 await가 없어 중간에 다른 요청이 끼어들지 못한다.
+  // (13-1에서는 UPDATE ... WHERE status = 'READY'가 이 역할을 한다)
+  const changed =
+    order.status !== 'READY'
+      ? fail(409, 'ORDER_NOT_READY', `승인할 수 없는 주문입니다(${order.status})`)
+      : checkStillAvailable(store, order)
+  if (changed) {
+    store.confirmKeys.delete(idempotencyKey) // 거절은 저장하지 않는다
+    return changed
+  }
+
   order.status = 'PAID'
   order.approvedAt = new Date().toISOString()
-  store.ownedPoint -= order.breakdown.pointUsed // order.breakdown 안에 있다
+  store.ownedPoint -= order.breakdown.pointUsed
   if (order.couponCode) store.coupons.get(order.couponCode)!.used = true
   store.cart.clear() // 장바구니 비우기 (Map 메서드)
   store.payments.delete(input.paymentKey) // 다 쓴 결제 키
@@ -114,8 +135,16 @@ export async function confirmPayment(
     status: 200,
     body: { orderId: order.orderId, status: order.status, total: order.breakdown.total, approvedAt: order.approvedAt },
   }
-  store.confirmKeys.set(idempotencyKey, { state: 'done', result })
+  store.confirmKeys.set(idempotencyKey, { state: 'done', fingerprint, result })
   return result
+}
+
+// 주문을 만든 뒤 다른 주문이 쿠폰·포인트를 먼저 썼을 수 있다. 승인할 때 다시 확인한다.
+function checkStillAvailable(store: Store, order: Order): ApiResult | null {
+  if (order.couponCode && store.coupons.get(order.couponCode)!.used)
+    return fail(409, 'COUPON_USED', '이미 사용한 쿠폰입니다')
+  if (store.ownedPoint < order.breakdown.pointUsed) return fail(409, 'POINT_INSUFFICIENT', '포인트가 부족합니다')
+  return null
 }
 
 export function getOrder(store: Store, orderId: string): ApiResult {

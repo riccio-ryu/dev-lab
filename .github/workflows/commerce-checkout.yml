@@ -43,3 +43,6 @@ jobs:
 
       # 금액 계산·주문 생성·승인 멱등성 테스트
       - run: npm test
+
+      # 타입·테스트는 통과해도 빌드만 깨지는 경우(Suspense 경계, 서버/클라이언트 경계 등)를 잡는다
+      - run: npm run build

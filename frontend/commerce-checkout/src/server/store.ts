@@ -9,7 +9,7 @@ export type Store = {
   orders: Map<string, Order>
   payments: Map<string, { orderId: string; amount: number }> // paymentKey → 승인 대기 중인 결제
   orderKeys: Map<string, { fingerprint: string; result: ApiResult }> // 주문 생성 멱등성 키
-  confirmKeys: Map<string, { state: 'processing' } | { state: 'done'; result: ApiResult }> // 승인 멱등성 키
+  confirmKeys: Map<string, { state: 'processing' } | { state: 'done'; fingerprint: string; result: ApiResult }> // 승인 멱등성 키
 }
 
 function createSeed(): Store {
