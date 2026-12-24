@@ -1,0 +1,76 @@
+'use client'
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import Link from 'next/link'
+import { useEffect, useState } from 'react'
+import { fetchOrder, postConfirm } from '@/lib/api'
+import { getConfirmKey } from '@/lib/confirmKey'
+import { formatPrice } from '@/lib/format'
+import { isTodoError } from '@/lib/todo'
+
+const CLIENT_TIMEOUT_MS = 5000
+
+type Props = { orderId: string; paymentKey: string; amount: number; scenario?: string }
+
+export function Success({ orderId, paymentKey, amount, scenario }: Props) {
+  const queryClient = useQueryClient()
+  const [waiting, setWaiting] = useState(false) // 타임아웃 뒤 「확인 중」
+
+  const confirm = useMutation({
+    mutationFn: () =>
+      postConfirm(
+        getConfirmKey({ orderId, paymentKey }),
+        { orderId, paymentKey, amount },
+        { scenario, signal: AbortSignal.timeout(CLIENT_TIMEOUT_MS) },
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['cart'] }),
+    onError: (e) => {
+      // 응답이 늦을 뿐 서버는 처리 중일 수 있다. 새로 승인을 보내지 않고 주문 상태를 조회한다.
+      if (e.name === 'TimeoutError') setWaiting(true)
+    },
+  })
+
+  // 개발 모드(StrictMode)에서는 이 effect가 두 번 돌아 승인 요청이 두 번 나간다.
+  // 막지 않고 그대로 둔다: 서버가 같은 키로 두 번 와도 한 번만 승인하는지 보는 실험(시나리오 4).
+  useEffect(() => {
+    confirm.mutate()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const order = useQuery({
+    queryKey: ['order', orderId],
+    queryFn: () => fetchOrder(orderId),
+    enabled: waiting,
+    refetchInterval: (q) => (q.state.data?.status === 'PAID' ? false : 2000),
+  })
+
+  useEffect(() => {
+    if (order.data?.status === 'PAID') queryClient.invalidateQueries({ queryKey: ['cart'] })
+  }, [order.data?.status, queryClient])
+
+  const paid = confirm.data ?? (order.data?.status === 'PAID' ? order.data : null)
+
+  return (
+    <main>
+      <h1>결제 결과</h1>
+      {paid ? (
+        <>
+          <p style={{ fontSize: 20 }}>✅ 결제 완료 · {formatPrice(amount)}</p>
+          <p>주문번호 {orderId}</p>
+          {'approvedAt' in paid && paid.approvedAt && <p>승인 시각 {new Date(paid.approvedAt).toLocaleString('ko-KR')}</p>}
+        </>
+      ) : waiting ? (
+        <p>⏳ 결제 확인 중… (응답이 늦어 주문 상태를 조회하고 있습니다)</p>
+      ) : confirm.isError ? (
+        <p style={{ color: 'crimson' }}>
+          {isTodoError(confirm.error) ? '✍️ getConfirmKey 미구현 (Task 5)' : `승인 실패: ${confirm.error.message}`}
+        </p>
+      ) : (
+        <p>승인 요청 중…</p>
+      )}
+      <p>
+        <Link href="/cart">장바구니로</Link>
+      </p>
+    </main>
+  )
+}

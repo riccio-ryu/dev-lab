@@ -1,0 +1,25 @@
+import type { AmountBreakdown, CartLine, Coupon, PricingErrorCode } from './types'
+
+// 규칙을 어긴 입력(쿠폰 최소 금액 미달, 포인트 초과 등)은 이 에러로 던진다.
+// 서버는 code를 그대로 400 응답에 싣고, 화면은 code로 메시지를 고른다.
+export class PricingError extends Error {
+  readonly code: PricingErrorCode
+
+  constructor(code: PricingErrorCode, message?: string) {
+    super(message ?? code)
+    this.name = 'PricingError'
+    this.code = code
+  }
+}
+
+// ✍️ Task 3에서 사용자가 구현한다. 화면(/checkout)과 서버(createOrder)가 같이 쓴다.
+// 규칙: 상품 합계 → 쿠폰 할인 → 배송비(할인 후 50,000원 이상이면 0원) → 포인트 → 최종(최소 100원)
+export function calculateTotal(
+  lines: CartLine[],
+  coupon: Coupon | null,
+  point: number,
+  ownedPoint: number,
+): AmountBreakdown {
+  void lines, coupon, point, ownedPoint
+  throw new Error('TODO: ✍️ calculateTotal')
+}
