@@ -48,7 +48,7 @@ export default function CheckoutPage() {
   }
 
   // ✍️ Task 4: 요청 중이거나 이동 중이면 잠그기
-  const locked = false
+  const locked = placeOrder.isPending || location.pathname.startsWith('/fake-pg')
 
   return (
     <main>
@@ -63,10 +63,7 @@ export default function CheckoutPage() {
 
       <label style={{ display: 'block', marginBottom: 8 }}>
         쿠폰{' '}
-        <select
-          value={couponCode ?? ''}
-          onChange={(e) => setCouponCode((e.target.value || null) as CouponCode | null)}
-        >
+        <select value={couponCode ?? ''} onChange={(e) => setCouponCode((e.target.value || null) as CouponCode | null)}>
           <option value="">사용 안 함</option>
           {coupons.map((c) => (
             <option key={c.code} value={c.code} disabled={c.used}>
@@ -85,11 +82,26 @@ export default function CheckoutPage() {
       {breakdown ? (
         <table>
           <tbody>
-            <tr><td>상품 합계</td><td>{formatPrice(breakdown.subtotal)}</td></tr>
-            <tr><td>쿠폰 할인</td><td>−{formatPrice(breakdown.couponDiscount)}</td></tr>
-            <tr><td>배송비</td><td>{formatPrice(breakdown.shippingFee)}</td></tr>
-            <tr><td>포인트</td><td>−{formatPrice(breakdown.pointUsed)}</td></tr>
-            <tr><th>결제 금액</th><th>{formatPrice(breakdown.total)}</th></tr>
+            <tr>
+              <td>상품 합계</td>
+              <td>{formatPrice(breakdown.subtotal)}</td>
+            </tr>
+            <tr>
+              <td>쿠폰 할인</td>
+              <td>−{formatPrice(breakdown.couponDiscount)}</td>
+            </tr>
+            <tr>
+              <td>배송비</td>
+              <td>{formatPrice(breakdown.shippingFee)}</td>
+            </tr>
+            <tr>
+              <td>포인트</td>
+              <td>−{formatPrice(breakdown.pointUsed)}</td>
+            </tr>
+            <tr>
+              <th>결제 금액</th>
+              <th>{formatPrice(breakdown.total)}</th>
+            </tr>
           </tbody>
         </table>
       ) : (
@@ -101,7 +113,7 @@ export default function CheckoutPage() {
         onClick={() => breakdown && placeOrder.mutate(breakdown.total)}
         style={{ marginTop: 16, padding: '8px 16px' }}
       >
-        결제하기
+        {locked ? '결제 진행 중…' : '결제하기'}
       </button>
       {placeOrder.isError && <p style={{ color: 'crimson' }}>{placeOrder.error.message}</p>}
       <p>

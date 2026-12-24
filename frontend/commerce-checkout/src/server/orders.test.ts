@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { Order } from '@/lib/types'
 import { setQuantity } from './cart'
-import { authorize, getOrder } from './orders'
+import { authorize, createOrder, getOrder } from './orders'
 import { getStore, resetStore } from './store'
 
 // 주문 생성(createOrder)은 ✍️ Task 4라서, 여기서는 READY 주문을 저장소에 직접 넣는다
@@ -90,7 +90,52 @@ describe('getOrder', () => {
 })
 
 describe('✍️ createOrder (Task 4)', () => {
-  it.todo('Task 4 테스트를 여기에 쓴다')
+  // 처음 장바구니(티셔츠 1 + 양말 2)를 쿠폰·포인트 없이 주문하면 38,000원
+  const input = { couponCode: null, point: 0, expectedTotal: 38000 }
+
+  it('same key twice → same orderId, orders.size === 1', () => {
+    const first = createOrder(getStore(), 'key-1', input)
+    const second = createOrder(getStore(), 'key-1', input)
+    expect(first.status).toBe(201)
+    expect(second.body).toEqual(first.body)
+    expect(getStore().orders.size).toBe(1)
+  })
+
+  it('same key, different point → 422 IDEMPOTENCY_KEY_REUSED', () => {
+    createOrder(getStore(), 'key-1', input)
+    const r = createOrder(getStore(), 'key-1', { ...input, point: 3000, expectedTotal: 35000 })
+    expect(r.status).toBe(422)
+    expect(r.body).toMatchObject({ code: 'IDEMPOTENCY_KEY_REUSED' })
+  })
+
+  it('wrong expectedTotal → 409 TOTAL_MISMATCH, no order created', () => {
+    const r = createOrder(getStore(), 'key-1', { ...input, expectedTotal: 39000 })
+    expect(r.status).toBe(409)
+    expect(r.body).toMatchObject({ code: 'TOTAL_MISMATCH' })
+    expect(getStore().orders.size).toBe(0)
+  })
+
+  it('different key → new order (2 orders)', () => {
+    createOrder(getStore(), 'key-1', input)
+    createOrder(getStore(), 'key-2', input)
+    expect(getStore().orders.size).toBe(2)
+  })
+
+  it('empty cart → 400 EMPTY_CART', () => {
+    getStore().cart.clear()
+    const r = createOrder(getStore(), 'key-1', input)
+    expect(r.status).toBe(400)
+    expect(r.body).toMatchObject({ code: 'EMPTY_CART' })
+  })
+
+  it('does not deduct point on create', () => {
+    // FIX5000 + 포인트 3,000 → 35,000 − 5,000 + 배송비 3,000 − 3,000
+    const r = createOrder(getStore(), 'key-1', { couponCode: 'FIX5000', point: 3000, expectedTotal: 30000 })
+    expect(r.status).toBe(201)
+    expect(getStore().ownedPoint).toBe(7000)
+    expect(getStore().coupons.get('FIX5000')!.used).toBe(false)
+    expect(getStore().cart.get('tshirt')).toBe(1)
+  })
 })
 
 describe('✍️ confirmPayment (Task 5)', () => {

@@ -1,6 +1,8 @@
-import type { ApiResult, CartLine, CouponCode } from '@/lib/types'
+import type { AmountBreakdown, ApiResult, CartLine, CouponCode, Order, Coupon } from '@/lib/types'
 import { fail } from './errors'
 import type { Store } from './store'
+import { cartLines } from './cart'
+import { calculateTotal, PricingError } from '@/lib/pricing'
 
 export type CreateOrderInput = { couponCode: CouponCode | null; point: number; expectedTotal: number }
 export type AuthorizeInput = { orderId: string; amount: number; result: 'success' | 'insufficient_balance' }
@@ -14,8 +16,52 @@ export function orderNameOf(lines: CartLine[]): string {
 
 // ✍️ Task 4: 주문 생성 + 멱등성. 성공하면 201 { orderId, total, orderName }
 export function createOrder(store: Store, idempotencyKey: string, input: CreateOrderInput): ApiResult {
-  void store, idempotencyKey, input
-  throw new Error('TODO: ✍️ createOrder')
+  const fingerprint = JSON.stringify({
+    couponCode: input.couponCode,
+    point: input.point,
+    expectedTotal: input.expectedTotal,
+  })
+  const saved = store.orderKeys.get(idempotencyKey)
+  if (saved) {
+    if (saved.fingerprint !== fingerprint)
+      return fail(422, 'IDEMPOTENCY_KEY_REUSED', '같은 키로 다른 주문을 만들 수 없습니다')
+    return saved.result
+  }
+
+  const lines = cartLines(store)
+  if (lines.length === 0) return fail(400, 'EMPTY_CART', '장바구니가 비어 있습니다')
+  let coupon: Coupon | null = null
+  if (input.couponCode !== null) {
+    coupon = store.coupons.get(input.couponCode) ?? null
+    if (!coupon) return fail(400, 'COUPON_NOT_FOUND', '없는 쿠폰입니다')
+  }
+
+  let breakdown: AmountBreakdown
+  try {
+    breakdown = calculateTotal(lines, coupon, input.point, store.ownedPoint)
+  } catch (e) {
+    if (e instanceof PricingError) return fail(400, e.code, e.message)
+    throw e
+  }
+
+  if (breakdown.total !== input.expectedTotal) return fail(409, 'TOTAL_MISMATCH', '주문 금액이 예상과 다릅니다')
+
+  const order: Order = {
+    orderId: `order_${crypto.randomUUID()}`,
+    orderName: orderNameOf(lines),
+    status: 'READY',
+    breakdown,
+    couponCode: input.couponCode,
+    approvedAt: null,
+  }
+  store.orders.set(order.orderId, order)
+
+  const result: ApiResult = {
+    status: 201,
+    body: { orderId: order.orderId, total: breakdown.total, orderName: order.orderName },
+  }
+  store.orderKeys.set(idempotencyKey, { fingerprint, result }) // 성공한 결과만 저장
+  return result
 }
 
 // 가짜 PG의 결제창 버튼이 부른다. 실제 PG에서는 PG 서버가 하는 일이다.
@@ -43,7 +89,7 @@ export async function confirmPayment(
   input: ConfirmInput,
   opts: { delayMs?: number } = {},
 ): Promise<ApiResult> {
-  void store, idempotencyKey, input, opts
+  ;(void store, idempotencyKey, input, opts)
   throw new Error('TODO: ✍️ confirmPayment')
 }
 
