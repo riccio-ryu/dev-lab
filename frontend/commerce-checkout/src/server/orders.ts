@@ -89,8 +89,33 @@ export async function confirmPayment(
   input: ConfirmInput,
   opts: { delayMs?: number } = {},
 ): Promise<ApiResult> {
-  ;(void store, idempotencyKey, input, opts)
-  throw new Error('TODO: ✍️ confirmPayment')
+  const saved = store.confirmKeys.get(idempotencyKey)
+  if (saved?.state === 'done') return saved.result
+  if (saved?.state === 'processing') return fail(409, 'IN_PROGRESS', '같은 승인 요청을 처리하고 있습니다')
+
+  const order = store.orders.get(input.orderId)
+  if (!order) return fail(404, 'ORDER_NOT_FOUND', '없는 주문입니다')
+  if (order.status !== 'READY') return fail(409, 'ORDER_NOT_READY', `승인할 수 없는 주문입니다(${order.status})`)
+  if (store.payments.get(input.paymentKey)?.orderId !== input.orderId)
+    return fail(400, 'INVALID_PAYMENT_KEY', '이 주문의 결제 키가 아닙니다')
+  if (input.amount !== order.breakdown.total) return fail(400, 'AMOUNT_MISMATCH', '결제 금액이 주문 금액과 다릅니다') // 장바구니가 아니라 "주문"의 금액
+
+  store.confirmKeys.set(idempotencyKey, { state: 'processing' })
+  if (opts.delayMs) await new Promise((resolve) => setTimeout(resolve, opts.delayMs))
+
+  order.status = 'PAID'
+  order.approvedAt = new Date().toISOString()
+  store.ownedPoint -= order.breakdown.pointUsed // order.breakdown 안에 있다
+  if (order.couponCode) store.coupons.get(order.couponCode)!.used = true
+  store.cart.clear() // 장바구니 비우기 (Map 메서드)
+  store.payments.delete(input.paymentKey) // 다 쓴 결제 키
+
+  const result: ApiResult = {
+    status: 200,
+    body: { orderId: order.orderId, status: order.status, total: order.breakdown.total, approvedAt: order.approvedAt },
+  }
+  store.confirmKeys.set(idempotencyKey, { state: 'done', result })
+  return result
 }
 
 export function getOrder(store: Store, orderId: string): ApiResult {

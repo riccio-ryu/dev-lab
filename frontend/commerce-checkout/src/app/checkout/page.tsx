@@ -48,7 +48,7 @@ export default function CheckoutPage() {
   }
 
   // ✍️ Task 4: 요청 중이거나 이동 중이면 잠그기
-  const locked = placeOrder.isPending || location.pathname.startsWith('/fake-pg')
+  const locked = placeOrder.isPending || placeOrder.isSuccess
 
   return (
     <main>

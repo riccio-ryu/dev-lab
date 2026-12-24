@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { Order } from '@/lib/types'
 import { setQuantity } from './cart'
-import { authorize, createOrder, getOrder } from './orders'
+import { authorize, confirmPayment, createOrder, getOrder } from './orders'
 import { getStore, resetStore } from './store'
 
 // 주문 생성(createOrder)은 ✍️ Task 4라서, 여기서는 READY 주문을 저장소에 직접 넣는다
@@ -139,5 +139,87 @@ describe('✍️ createOrder (Task 4)', () => {
 })
 
 describe('✍️ confirmPayment (Task 5)', () => {
-  it.todo('Task 5 테스트를 여기에 쓴다')
+  // ── 준비물 (그대로 쓰면 된다) ──
+  // FIX5000 + 포인트 3,000으로 주문(30,000원)을 만들고 가짜 결제창에서 「결제 성공」까지 누른 상태
+  function readyPayment() {
+    const created = createOrder(getStore(), 'order-key', { couponCode: 'FIX5000', point: 3000, expectedTotal: 30000 })
+      .body as { orderId: string; total: number }
+    const auth = authorize(getStore(), { orderId: created.orderId, amount: created.total, result: 'success' }).body as {
+      redirectUrl: string
+    }
+    const paymentKey = new URL(auth.redirectUrl, 'http://x').searchParams.get('paymentKey')!
+    return { orderId: created.orderId, paymentKey, amount: created.total }
+  }
+  // ──
+
+  it('success → PAID, cart empty, point deducted, coupon used', async () => {
+    const p = readyPayment()
+    const r = await confirmPayment(getStore(), 'confirm-1', p)
+    expect(r.status).toBe(200)
+    expect(getStore().orders.get(p.orderId)!.status).toBe('PAID')
+    expect(getStore().cart.size).toBe(0)
+    expect(getStore().ownedPoint).toBe(4000)
+    expect(getStore().coupons.get('FIX5000')!.used).toBe(true)
+  })
+
+  it('same key again → same body, point deducted once', async () => {
+    const p = readyPayment()
+    const first = await confirmPayment(getStore(), 'confirm-1', p)
+    const second = await confirmPayment(getStore(), 'confirm-1', p)
+    expect(second.status).toBe(200)
+    expect(second.body).toEqual(first.body)
+    expect(getStore().ownedPoint).toBe(4000)
+  })
+
+  it('amount mismatch → 400, then correct request → 200', async () => {
+    const p = readyPayment()
+    // 같은 키로 금액만 고쳐서 보낸다(URL의 amount를 바꾼 경우)
+    const bad = await confirmPayment(getStore(), 'confirm-1', { ...p, amount: p.amount - 1000 })
+    expect(bad.status).toBe(400)
+    expect(bad.body).toMatchObject({ code: 'AMOUNT_MISMATCH' })
+    // 거절은 저장하지 않으므로, 같은 키로 올바르게 다시 보내면 승인된다
+    const good = await confirmPayment(getStore(), 'confirm-1', p)
+    expect(good.status).toBe(200)
+  })
+
+  it('wrong paymentKey → 400 INVALID_PAYMENT_KEY', async () => {
+    const p = readyPayment()
+    const r = await confirmPayment(getStore(), 'confirm-1', { ...p, paymentKey: 'pay_any' })
+    expect(r.status).toBe(400)
+    expect(r.body).toMatchObject({ code: 'INVALID_PAYMENT_KEY' })
+  })
+
+  it('FAILED order → 409 ORDER_NOT_READY', async () => {
+    const created = createOrder(getStore(), 'order-key', { couponCode: null, point: 0, expectedTotal: 38000 }).body as {
+      orderId: string
+      total: number
+    }
+    authorize(getStore(), { orderId: created.orderId, amount: created.total, result: 'insufficient_balance' }) // 잔액 부족 → FAILED
+    const r = await confirmPayment(getStore(), 'confirm-1', {
+      orderId: created.orderId,
+      paymentKey: 'pay_any',
+      amount: created.total,
+    })
+    expect(r.status).toBe(409)
+    expect(r.body).toMatchObject({ code: 'ORDER_NOT_READY' })
+  })
+
+  it('concurrent confirm → one 200, one 409 IN_PROGRESS, point deducted once', async () => {
+    const p = readyPayment()
+    // StrictMode에서 effect가 두 번 도는 상황: 같은 키로 거의 동시에 두 번
+    const [a, b] = await Promise.all([
+      confirmPayment(getStore(), 'confirm-1', p, { delayMs: 50 }),
+      confirmPayment(getStore(), 'confirm-1', p, { delayMs: 50 }),
+    ])
+    expect([a.status, b.status].sort()).toEqual([200, 409])
+    expect(getStore().ownedPoint).toBe(4000)
+  })
+
+  it('uses order total, not current cart', async () => {
+    const p = readyPayment()
+    // 주문을 만든 뒤 다른 탭에서 장바구니에 청바지를 담았다
+    setQuantity(getStore(), 'jeans', 1)
+    const r = await confirmPayment(getStore(), 'confirm-1', p)
+    expect(r.status).toBe(200)
+  })
 })
