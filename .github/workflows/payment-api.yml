@@ -1,0 +1,65 @@
+name: payment-api
+
+# 이 workflow는 main 보호 규칙의 필수 체크가 아니다(paths가 걸려 있어서).
+# 필수 체크에 paths를 걸면 다른 폴더만 고친 PR에서 체크가 안 떠서 머지가 막힌다.
+# 빨간불이면 머지하지 않는다. job 이름도 필수 체크 이름(check)과 겹치지 않게 test로 짓는다.
+on:
+  pull_request:
+    paths:
+      - 'backend/payment-api/**'
+      - '.github/workflows/payment-api.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'backend/payment-api/**'
+      - '.github/workflows/payment-api.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # 로컬 docker-compose와 같은 Postgres를 서비스 컨테이너로 띄운다. 테스트는 실제 DB에 요청한다
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: payment
+          POSTGRES_PASSWORD: payment
+          POSTGRES_DB: payment_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U payment -d payment_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+    env:
+      DATABASE_URL: postgres://payment:payment@localhost:5432/payment_test
+      DATABASE_URL_TEST: postgres://payment:payment@localhost:5432/payment_test
+    defaults:
+      run:
+        working-directory: backend/payment-api
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: backend/payment-api/.nvmrc
+          cache: npm
+          cache-dependency-path: backend/payment-api/package-lock.json
+
+      - run: npm ci
+
+      - run: npm run typecheck
+
+      - run: npm run db:migrate
+
+      # 승인·취소·멱등성·기간 검색 통합 테스트 (supertest → 실제 DB)
+      - run: npm test

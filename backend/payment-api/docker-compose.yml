@@ -1,0 +1,22 @@
+# 개발용 PostgreSQL. `docker compose up -d`로 띄우고 `docker compose down`으로 끈다(데이터는 볼륨에 남는다).
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: payment
+      POSTGRES_PASSWORD: payment
+      POSTGRES_DB: payment
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql
+      # 테스트용 DB(payment_test)는 테스트 시작 때 코드로 만든다(test/globalSetup.ts).
+      # 호스트 폴더를 마운트하지 않는다: macOS가 Desktop 폴더 접근을 막으면 컨테이너가 멈춘다.
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U payment -d payment']
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  pgdata:

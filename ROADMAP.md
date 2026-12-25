@@ -31,14 +31,13 @@
 
 | # | 주제 | 핵심 질문 | 폴더 | 방식 | 예정 |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 결제 API 서버 (Node + PostgreSQL) | 승인·취소·조회 REST API를 어떻게 설계하나? 같은 요청이 두 번 오면 서버는 무엇으로 알아보나? 트랜잭션과 동시 취소, 인덱스 전후(EXPLAIN ANALYZE), offset vs cursor 페이지네이션 | `backend/payment-api` | 실험 | |
-| 2 | 로그·지표 (Grafana + Loki) | 로그·지표·트레이스는 각각 무엇을 답하나? FE 에러는 Sentry, 서버 로그는 Loki로 나누는 이유는? | `build-tools/grafana-loki` | 실험 | |
-| 3 | 웹 접근성 (KWCAG) | 레이블·포커스·대체 텍스트·명도 대비를 axe와 Lighthouse로 검사하고 고치면? 스크린 리더로는 어떻게 들리나? | `frontend/a11y-kwcag` | 실험 | |
-| 4 | Lighthouse 성능 | LCP·CLS·INP는 무엇이고, 측정할 때마다 점수가 흔들리는 이유는? LCP 요소는 어떻게 줄이나? | `frontend/a11y-kwcag` 안에 정리 | 공부 + 실험 | |
-| 5 | E2E 테스트 (Playwright) | 실제 브라우저에서 사용자 흐름을 확인하려면? 접근성 검사(axe)도 CI에 넣을 수 있나? | 미정 | 실험 | |
-| 6 | 전역 상태 (Zustand · Jotai) | 여러 컴포넌트가 같이 쓰는 상태는 어디에 두나? 두 라이브러리는 무엇이 다른가? | 미정 | 실험 | |
+| 1 | 로그·지표 (Grafana + Loki) | 로그·지표·트레이스는 각각 무엇을 답하나? FE 에러는 Sentry, 서버 로그는 Loki로 나누는 이유는? | `build-tools/grafana-loki` | 실험 | |
+| 2 | 웹 접근성 (KWCAG) | 레이블·포커스·대체 텍스트·명도 대비를 axe와 Lighthouse로 검사하고 고치면? 스크린 리더로는 어떻게 들리나? | `frontend/a11y-kwcag` | 실험 | |
+| 3 | Lighthouse 성능 | LCP·CLS·INP는 무엇이고, 측정할 때마다 점수가 흔들리는 이유는? LCP 요소는 어떻게 줄이나? | `frontend/a11y-kwcag` 안에 정리 | 공부 + 실험 | |
+| 4 | E2E 테스트 (Playwright) | 실제 브라우저에서 사용자 흐름을 확인하려면? 접근성 검사(axe)도 CI에 넣을 수 있나? | 미정 | 실험 | |
+| 5 | 전역 상태 (Zustand · Jotai) | 여러 컴포넌트가 같이 쓰는 상태는 어디에 두나? 두 라이브러리는 무엇이 다른가? | 미정 | 실험 | |
 
-1번 결제 API 서버가 생기면 끝난 [커머스 주문서](./frontend/commerce-checkout)의 가짜 서버를 그 서버로 바꿔 프론트·서버의 중복 결제 방지를 한 번에 본다.
+끝난 [커머스 주문서](./frontend/commerce-checkout)의 가짜 결제창을 [결제 API 서버](./backend/payment-api)로 바꿔 쇼핑몰 ↔ PG사를 실제로 잇는 것은 선택 단계로 남겨 두었다.
 
 ## 💤 나중에
 
@@ -66,6 +65,7 @@
 
 | 끝난 날 | 주제 | 폴더 |
 | --- | --- | --- |
+| 2026-12-26 | 결제 API 서버 (Express + PostgreSQL, 멱등성 키 ON CONFLICT, FOR UPDATE로 동시 부분 취소, 카드사 호출은 트랜잭션 밖, 100만 건 인덱스·cursor, CI Postgres 서비스 컨테이너) | [backend/payment-api](./backend/payment-api) |
 | 2026-12-25 | 커머스 주문서 (금액 계산 순수 함수, 2단계 PG 흐름, 멱등성 키로 중복 주문·승인 막기, 낙관적 업데이트) | [frontend/commerce-checkout](./frontend/commerce-checkout) |
 | 2026-12-21 | Sentry (에러 수집 경로, 소스맵, fingerprint, tunnel, 알림) | [frontend/sentry](./frontend/sentry) |
 | 2026-12-12 | ESLint 룰 (플러그인·`no-restricted-imports`·AST 커스텀 룰 + RuleTester, Oxlint·Biome·Prettier 비교, 폴더 전용 CI) | [build-tools/eslint-rules](./build-tools/eslint-rules) |
