@@ -10,6 +10,7 @@
 
 | 기간 | 분류 | 실험 | 한 줄 요약 |
 | --- | --- | --- | --- |
+| 2026-12-26 | backend | [payment-api](./backend/payment-api) | 가짜 PG사 결제 API(생성·승인·부분/전체 취소·조회·기간 검색), 멱등성 키를 DB 유니크 제약으로, 행 잠금으로 동시 취소 막기, 카드사 지연과 트랜잭션, 결제 100만 건 EXPLAIN·인덱스·cursor, 실제 DB 통합 테스트 + CI |
 | 2026-12-23 ~ 12-25 | frontend | [commerce-checkout](./frontend/commerce-checkout) | 장바구니 → 주문서 → 가짜 PG 결제창 → 승인, 쿠폰·포인트·배송비 금액 계산과 테스트, 멱등성 키로 더블 클릭·새로고침·동시 요청 막기, 타임아웃 뒤 상태 조회, TanStack Query 낙관적 업데이트 |
 | 2026-12-17 ~ 12-21 | frontend | [sentry](./frontend/sentry) | Next 16에 `@sentry/nextjs` 연결, 브라우저·서버 에러 네 종류 수집 경로, 소스맵 전후 비교, fingerprint로 이슈 묶기, tunnel, 알림 규칙 |
 | 2026-12-11 ~ 12-12 | build-tools | [eslint-rules](./build-tools/eslint-rules) | flat config에 플러그인 4개, `no-restricted-imports`로 팀 규칙, AST 커스텀 룰 + RuleTester, 같은 위반 예제로 ESLint·Oxlint·Biome·Prettier 비교, 폴더 전용 CI |
@@ -21,6 +22,7 @@
 
 **바로 가기**
 
+- [payment-api 실험](./backend/payment-api): 잠금 없는 동시 취소는 에러 없이 환불 60,000원, CHECK 제약만 있으면 이력이 반쯤 남음, 트랜잭션 잡고 카드사 기다리면 상관없는 조회도 5.5초, 인덱스로 63ms → 0.07ms, OFFSET 100,000 vs cursor 약 2,000배
 - [commerce-checkout 실험](./frontend/commerce-checkout): 손으로 계산한 기대값이 틀린 곳(할인 후 배송비, 정률 할인 범위), `Math.max`가 가린 포인트 버그, StrictMode에서 승인이 두 번 나가도 한 번만 처리, 주소창 금액을 믿으면 안 되는 이유
 - [sentry 실험](./frontend/sentry): 소스맵이 빠지면 같은 에러가 새 이슈로 쪼개짐, 인라인 + 같은 코드 줄이라 다른 함수의 에러가 한 이슈로 묶임 → fingerprint로 나누기, 마법사가 넣은 deprecated 설정 2개
 - [eslint-rules 실험](./build-tools/eslint-rules): 금액 문자열을 막는 커스텀 룰(fix 대신 suggestion, `formatPrice` 예외, 오탐), Oxlint는 룰 파일을 그대로 돌리고 Biome은 GritQL로 다시 써야 함, ESLint 853ms vs Oxlint 116ms vs Biome 60ms
