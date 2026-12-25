@@ -11,7 +11,12 @@ export function encodeCursor(c: Cursor): string {
 export function decodeCursor(s: string): Cursor {
   try {
     const c = JSON.parse(Buffer.from(s, 'base64url').toString('utf8'))
-    if (typeof c?.requestedAt === 'string' && typeof c?.paymentKey === 'string') return c
+    // requestedAt이 날짜로 읽히지 않으면 DB가 22007 에러를 내서 500이 된다 → 여기서 400으로 거른다
+    const valid =
+      typeof c?.requestedAt === 'string' &&
+      typeof c?.paymentKey === 'string' &&
+      !Number.isNaN(new Date(c.requestedAt).getTime())
+    if (valid) return c
   } catch {
     // 아래에서 400
   }

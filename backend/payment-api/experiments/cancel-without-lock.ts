@@ -83,7 +83,8 @@ try {
     ]),
   )
 } finally {
-  await pool.query(`DELETE FROM payment_cancels WHERE payment_key LIKE '${PREFIX}%'`)
-  await pool.query(`DELETE FROM payments WHERE payment_key LIKE '${PREFIX}%'`)
+  // LIKE의 _는 「아무 글자 하나」라서 starts_with로 정확히 접두사만 지운다
+  await pool.query('DELETE FROM payment_cancels WHERE starts_with(payment_key, $1)', [PREFIX])
+  await pool.query('DELETE FROM payments WHERE starts_with(payment_key, $1)', [PREFIX])
   await pool.end()
 }

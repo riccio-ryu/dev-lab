@@ -42,9 +42,13 @@ export function parseCancel(body: unknown) {
   }
 }
 
+// 날짜만(2026-01-01, UTC 0시로 본다) 또는 시간대가 붙은 ISO 시각(2026-01-01T09:00:00+09:00, ...Z)만 받는다.
+// 시간대 없는 시각(2026-01-01T00:00)은 서버 시간대에 따라 범위가 달라져서 받지 않는다
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2}))?$/
+
 function date(v: unknown, field: string): Date {
-  const d = typeof v === 'string' ? new Date(v) : new Date(NaN)
-  if (Number.isNaN(d.getTime())) invalid(`${field}: ISO 날짜여야 합니다`)
+  const d = typeof v === 'string' && ISO_DATE.test(v) ? new Date(v) : new Date(NaN)
+  if (Number.isNaN(d.getTime())) invalid(`${field}: 2026-01-01 또는 시간대가 붙은 ISO 시각이어야 합니다`)
   return d
 }
 

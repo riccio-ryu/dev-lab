@@ -53,6 +53,32 @@ describe('POST /v1/payments', () => {
   })
 })
 
+describe('bad input never becomes 500', () => {
+  it('cursor with an invalid date → 400 INVALID_CURSOR', async () => {
+    const cursor = Buffer.from(JSON.stringify({ requestedAt: 'abc', paymentKey: 'x' })).toString('base64url')
+    const res = await request(app).get(`/v1/payments?from=2026-01-01&to=2026-02-01&cursor=${cursor}`)
+    expect(res.status).toBe(400)
+    expect(res.body.code).toBe('INVALID_CURSOR')
+  })
+
+  it.each([
+    ['no offset', 'from=2026-01-01T00:00&to=2026-02-01'],
+    ['not ISO', 'from=January%201%202026&to=2026-02-01'],
+  ])('list date (%s) → 400 INVALID_INPUT', async (_name, query) => {
+    const res = await request(app).get(`/v1/payments?${query}`)
+    expect(res.status).toBe(400)
+    expect(res.body.code).toBe('INVALID_INPUT')
+  })
+
+  it('body over 100kb → 413 PAYLOAD_TOO_LARGE', async () => {
+    const res = await request(app)
+      .post('/v1/payments')
+      .send({ ...body, orderName: 'x'.repeat(120_000) })
+    expect(res.status).toBe(413)
+    expect(res.body.code).toBe('PAYLOAD_TOO_LARGE')
+  })
+})
+
 describe('GET /v1/payments/:paymentKey', () => {
   it('200 with cancels: []', async () => {
     const created = await request(app).post('/v1/payments').send(body)

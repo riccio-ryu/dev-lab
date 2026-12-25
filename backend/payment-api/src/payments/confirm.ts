@@ -1,8 +1,7 @@
 import type { CardNetwork, CardResult } from '../card/fakeCard.ts'
 import type { Pool } from '../db.ts'
 import { HttpError, type ApiResult } from '../http/errors.ts'
-import { findPayment } from './get.ts'
-import type { PaymentRow } from './response.ts'
+import { toPaymentResponse, type PaymentRow } from './response.ts'
 
 export type CardOptions = { delayMs?: number; decline?: boolean; fail?: boolean }
 
@@ -48,9 +47,10 @@ export async function confirmPayment(
     // throw가 아니라 return: 카드사까지 다녀온 「처리 끝난 결과」라서 멱등성 키에 저장된다
     return { status: 402, body: { code: 'CARD_DECLINED', message: '카드사가 승인을 거절했습니다' } }
   }
-  await pool.query(
-    `UPDATE payments SET status = 'APPROVED', approved_at = $2 WHERE payment_key = $1 AND status = 'IN_PROGRESS'`,
+  // RETURNING으로 바뀐 행을 바로 받아 응답을 만든다 (승인 뒤 따로 조회하다 실패하는 지점을 없앤다)
+  const approved = await pool.query<PaymentRow>(
+    `UPDATE payments SET status = 'APPROVED', approved_at = $2 WHERE payment_key = $1 AND status = 'IN_PROGRESS' RETURNING *`,
     [input.paymentKey, result.approvedAt],
   )
-  return { status: 200, body: await findPayment(pool, input.paymentKey) }
+  return { status: 200, body: toPaymentResponse(approved.rows[0], []) }
 }

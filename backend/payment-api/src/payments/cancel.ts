@@ -12,6 +12,7 @@ export async function cancelPayment(
 ): Promise<ApiResult> {
   // 트랜잭션은 「같은 연결」에서 BEGIN~COMMIT을 해야 한다 → 풀에서 연결 하나를 빌린다
   const client = await pool.connect()
+  let broken: Error | undefined
   try {
     await client.query('BEGIN')
 
@@ -44,15 +45,22 @@ export async function cancelPayment(
       balance === 0 ? 'CANCELED' : 'PARTIAL_CANCELED',
     ])
 
+    // 응답도 COMMIT 전에 같은 연결로 만든다.
+    // COMMIT 뒤에 따로 조회하다 실패하면 「취소는 됐는데 에러」가 되어, 다시 보낸 요청이 한 번 더 취소할 수 있다
+    const body = await findPayment(client, paymentKey)
     await client.query('COMMIT') // 확정
+    return { status: 200, body }
   } catch (e) {
-    await client.query('ROLLBACK') // 중간에 실패하면 이력도 잔액도 없던 일로
+    // 연결이 죽었으면 ROLLBACK도 실패한다. 원래 에러를 가리지 않게 삼키고, 망가진 연결은 풀에 돌려보내지 않는다
+    await client.query('ROLLBACK').catch((rollbackError: Error) => {
+      broken = rollbackError
+    })
     throw e
   } finally {
-    client.release() // 빌린 연결을 풀에 돌려준다. 빠뜨리면 몇 번 실패한 뒤 풀이 바닥나 서버가 멈춘다
+    // 빌린 연결을 풀에 돌려준다. 빠뜨리면 몇 번 실패한 뒤 풀이 바닥나 서버가 멈춘다.
+    // release(에러)는 그 연결을 버리고 풀이 새 연결을 만들게 한다
+    client.release(broken)
   }
-
-  return { status: 200, body: await findPayment(pool, paymentKey) }
 }
 
 /* 방식 b: 잠금 없이 「조건부 UPDATE」 한 줄로 잔액을 깎는다 (원하면 1~3을 이걸로 바꿔도 된다)

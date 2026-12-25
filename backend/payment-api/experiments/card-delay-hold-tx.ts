@@ -43,27 +43,30 @@ async function confirmHoldingTx(pool: Pool, key: string) {
 
 async function run(title: string, confirmOne: (pool: Pool, key: string) => Promise<unknown>) {
   const pool = createPool(process.env.DATABASE_URL!, POOL_MAX)
-  const keys = await readyPayments(pool, title.slice(1, 2))
-  let maxWaiting = 0
-  const watch = setInterval(() => (maxWaiting = Math.max(maxWaiting, pool.waitingCount)), 20)
+  // 실패해도 실험 데이터가 개발 DB(시드 100만 건)에 남지 않게 finally에서 지운다
+  try {
+    const keys = await readyPayments(pool, title.slice(1, 2))
+    let maxWaiting = 0
+    const watch = setInterval(() => (maxWaiting = Math.max(maxWaiting, pool.waitingCount)), 20)
 
-  const start = Date.now()
-  const all = Promise.all(keys.map((k) => confirmOne(pool, k)))
-  await sleep(500)
-  const q = Date.now()
-  await pool.query('SELECT 1')
-  const queryMs = Date.now() - q
-  await all
-  const totalMs = Date.now() - start
-  clearInterval(watch)
+    const start = Date.now()
+    const all = Promise.all(keys.map((k) => confirmOne(pool, k)))
+    await sleep(500)
+    const q = Date.now()
+    await pool.query('SELECT 1')
+    const queryMs = Date.now() - q
+    await all
+    const totalMs = Date.now() - start
+    clearInterval(watch)
 
-  console.log(`\n${title}`)
-  console.log(`  승인 ${COUNT}건 전체: ${(totalMs / 1000).toFixed(1)}초`)
-  console.log(`  그동안 들어온 SELECT 1: ${queryMs}ms`)
-  console.log(`  연결을 기다린 요청 수(최대): ${maxWaiting}`)
-
-  await pool.query(`DELETE FROM payments WHERE payment_key LIKE '${PREFIX}%'`)
-  await pool.end()
+    console.log(`\n${title}`)
+    console.log(`  승인 ${COUNT}건 전체: ${(totalMs / 1000).toFixed(1)}초`)
+    console.log(`  그동안 들어온 SELECT 1: ${queryMs}ms`)
+    console.log(`  연결을 기다린 요청 수(최대): ${maxWaiting}`)
+  } finally {
+    await pool.query('DELETE FROM payments WHERE starts_with(payment_key, $1)', [PREFIX])
+    await pool.end()
+  }
 }
 
 await run('(A) 트랜잭션을 연 채로 카드사 대기', confirmHoldingTx)
