@@ -50,7 +50,9 @@ sum(count_over_time({service="payment-api"} | json | status = 502 [1m]))
 quantile_over_time(0.95, {service="payment-api"} | json | route = "/v1/payments/confirm" | unwrap durationMs [1m]) by (route)
 ```
 
-## 평소 / 장애 중(2~3초 지연) 값:- 평소 약 700~1,070ms → 장애 중 약 2,700ms
+## 평소 / 장애 중(2~3초 지연) 값:
+
+- 평소 약 700~1,070ms → 장애 중 약 2,700ms
 
 - 처음에는 by (route) 없이 써서 「maximum number of series (500)」 에러가 났다. | json이 꺼낸 paymentKey마다 선이 하나씩 생겼기 때문
 
@@ -62,6 +64,8 @@ quantile_over_time(0.95, {service="payment-api"} | json | route = "/v1/payments/
 sum by (code) (count_over_time({service="payment-api"} | json | code != "" [5m]))
 ```
 
-## 가장 많은 코드 3개:- 최근 15분: CARD_DECLINED 178 · CANCEL_AMOUNT_EXCEEDED 135 · PAYMENT_MISMATCH 83
+## 가장 많은 코드 3개:
+
+- 최근 15분: CARD_DECLINED 178 · CANCEL_AMOUNT_EXCEEDED 135 · PAYMENT_MISMATCH 83
 
 - 장애의 CARD_UNAVAILABLE(약 80)은 3위 안에 못 들었다. 평소 조금씩 나는 에러가 15분 쌓이면 1분짜리 장애보다 많다 → 합계보다 분당 그래프(②)로 봐야 장애가 보인다

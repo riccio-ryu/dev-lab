@@ -31,11 +31,10 @@
 
 | # | 주제 | 핵심 질문 | 폴더 | 방식 | 예정 |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 로그·지표 (Grafana + Loki) | 로그·지표·트레이스는 각각 무엇을 답하나? FE 에러는 Sentry, 서버 로그는 Loki로 나누는 이유는? | `build-tools/grafana-loki` | 실험 | |
-| 2 | 웹 접근성 (KWCAG) | 레이블·포커스·대체 텍스트·명도 대비를 axe와 Lighthouse로 검사하고 고치면? 스크린 리더로는 어떻게 들리나? | `frontend/a11y-kwcag` | 실험 | |
-| 3 | Lighthouse 성능 | LCP·CLS·INP는 무엇이고, 측정할 때마다 점수가 흔들리는 이유는? LCP 요소는 어떻게 줄이나? | `frontend/a11y-kwcag` 안에 정리 | 공부 + 실험 | |
-| 4 | E2E 테스트 (Playwright) | 실제 브라우저에서 사용자 흐름을 확인하려면? 접근성 검사(axe)도 CI에 넣을 수 있나? | 미정 | 실험 | |
-| 5 | 전역 상태 (Zustand · Jotai) | 여러 컴포넌트가 같이 쓰는 상태는 어디에 두나? 두 라이브러리는 무엇이 다른가? | 미정 | 실험 | |
+| 1 | 웹 접근성 (KWCAG) | 레이블·포커스·대체 텍스트·명도 대비를 axe와 Lighthouse로 검사하고 고치면? 스크린 리더로는 어떻게 들리나? | `frontend/a11y-kwcag` | 실험 | |
+| 2 | Lighthouse 성능 | LCP·CLS·INP는 무엇이고, 측정할 때마다 점수가 흔들리는 이유는? LCP 요소는 어떻게 줄이나? | `frontend/a11y-kwcag` 안에 정리 | 공부 + 실험 | |
+| 3 | E2E 테스트 (Playwright) | 실제 브라우저에서 사용자 흐름을 확인하려면? 접근성 검사(axe)도 CI에 넣을 수 있나? | 미정 | 실험 | |
+| 4 | 전역 상태 (Zustand · Jotai) | 여러 컴포넌트가 같이 쓰는 상태는 어디에 두나? 두 라이브러리는 무엇이 다른가? | 미정 | 실험 | |
 
 끝난 [커머스 주문서](./frontend/commerce-checkout)의 가짜 결제창을 [결제 API 서버](./backend/payment-api)로 바꿔 쇼핑몰 ↔ PG사를 실제로 잇는 것은 선택 단계로 남겨 두었다.
 
@@ -65,6 +64,7 @@
 
 | 끝난 날 | 주제 | 폴더 |
 | --- | --- | --- |
+| 2026-12-27 | Grafana + Loki (pino JSON 로그 → Alloy → Loki, 레이블 vs 본문, LogQL 지표 쿼리, 대시보드·알림 provisioning, 장애 재현으로 알림 확인) | [build-tools/grafana-loki](./build-tools/grafana-loki) |
 | 2026-12-26 | 결제 API 서버 (Express + PostgreSQL, 멱등성 키 ON CONFLICT, FOR UPDATE로 동시 부분 취소, 카드사 호출은 트랜잭션 밖, 100만 건 인덱스·cursor, CI Postgres 서비스 컨테이너) | [backend/payment-api](./backend/payment-api) |
 | 2026-12-25 | 커머스 주문서 (금액 계산 순수 함수, 2단계 PG 흐름, 멱등성 키로 중복 주문·승인 막기, 낙관적 업데이트) | [frontend/commerce-checkout](./frontend/commerce-checkout) |
 | 2026-12-21 | Sentry (에러 수집 경로, 소스맵, fingerprint, tunnel, 알림) | [frontend/sentry](./frontend/sentry) |
