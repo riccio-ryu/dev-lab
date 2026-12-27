@@ -1,0 +1,152 @@
+# payment-api(JSON 요청 로그) → Alloy → Loki → Grafana
+#   docker compose up -d --build   (Grafana http://localhost:3001, payment-api http://localhost:4000)
+#   docker compose down            (데이터는 볼륨에 남는다. -v를 붙이면 지운다)
+#
+# 호스트 폴더는 마운트하지 않는다: macOS가 Desktop 폴더 접근을 막으면 컨테이너가 멈춘다.
+# Loki·Alloy 설정은 아래 configs에 직접 쓰고, Grafana 설정은 grafana/Dockerfile이 이미지에 복사한다.
+name: grafana-loki
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: payment
+      POSTGRES_PASSWORD: payment
+      POSTGRES_DB: payment
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U payment -d payment']
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  payment-api:
+    build: ../../backend/payment-api
+    environment:
+      DATABASE_URL: postgres://payment:payment@db:5432/payment
+    ports:
+      - '4000:3000'
+    # DB가 준비된 뒤에 뜬다 (먼저 뜨면 마이그레이션이 실패해 재시작을 반복한다)
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://localhost:3000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  loki:
+    image: grafana/loki:3.7.11
+    command: -config.file=/etc/loki/config.yaml
+    configs:
+      - source: loki_config
+        target: /etc/loki/config.yaml
+    ports:
+      - '3100:3100'
+    volumes:
+      - lokidata:/loki
+
+  alloy:
+    image: grafana/alloy:v1.23.0
+    command: run /etc/alloy/config.alloy --server.http.listen-addr=0.0.0.0:12345
+    configs:
+      - source: alloy_config
+        target: /etc/alloy/config.alloy
+    volumes:
+      # 컨테이너 목록과 출력을 읽으려고 Docker 소켓만 연결한다 (Desktop 폴더가 아니라 괜찮다)
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      loki:
+        condition: service_started
+      payment-api:
+        condition: service_healthy
+
+  grafana:
+    build: ./grafana
+    environment:
+      # 로컬 실험용: 로그인 없이 관리자 권한
+      GF_AUTH_ANONYMOUS_ENABLED: 'true'
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: 'true'
+    ports:
+      - '3001:3000'
+    depends_on:
+      - loki
+
+volumes:
+  pgdata:
+  lokidata:
+
+configs:
+  # Loki 한 개짜리(단일 바이너리), 로컬 디스크에 저장
+  loki_config:
+    content: |
+      auth_enabled: false
+      server:
+        http_listen_port: 3100
+      common:
+        path_prefix: /loki
+        replication_factor: 1
+        storage:
+          filesystem:
+            chunks_directory: /loki/chunks
+            rules_directory: /loki/rules
+        ring:
+          kvstore:
+            store: inmemory
+      schema_config:
+        configs:
+          - from: 2024-01-01
+            store: tsdb
+            object_store: filesystem
+            schema: v13
+            index:
+              prefix: index_
+              period: 24h
+
+  # 이 compose 프로젝트의 컨테이너 출력을 읽어 Loki로 보낸다.
+  # 레이블은 service(compose 서비스 이름)와 level(JSON의 level) 두 개만. 나머지는 로그 본문에 두고 LogQL | json으로 꺼낸다
+  alloy_config:
+    content: |
+      discovery.docker "containers" {
+        host = "unix:///var/run/docker.sock"
+        // 기본값은 1분이라, Alloy보다 늦게 뜬 컨테이너(payment-api)는 최대 1분 동안 로그를 못 읽는다
+        refresh_interval = "5s"
+        filter {
+          name   = "label"
+          values = ["com.docker.compose.project=grafana-loki"]
+        }
+      }
+
+      discovery.relabel "containers" {
+        targets = []
+        rule {
+          source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+          target_label  = "service"
+        }
+      }
+
+      loki.source.docker "containers" {
+        host          = "unix:///var/run/docker.sock"
+        targets       = discovery.docker.containers.targets
+        relabel_rules = discovery.relabel.containers.rules
+        forward_to    = [loki.process.json.receiver]
+      }
+
+      loki.process "json" {
+        stage.json {
+          expressions = { level = "level" }
+        }
+        stage.labels {
+          values = { level = "" }
+        }
+        forward_to = [loki.write.local.receiver]
+      }
+
+      loki.write "local" {
+        endpoint {
+          url = "http://loki:3100/loki/api/v1/push"
+        }
+      }
