@@ -40,7 +40,9 @@ export function createApp({ pool, card = createFakeCard(), logger = createLogger
       // req·res 객체 통째로는 남기지 않고, 필요한 값만 평평하게 남긴다
       serializers: { req: () => undefined, res: () => undefined },
       customSuccessObject: (req, res, val) => ({ ...val, ...requestFields(req as Request, res as Response) }),
-      customErrorObject: (req, res, _err, val) => ({ ...val, ...requestFields(req as Request, res as Response) }),
+      // 5xx면 pino-http가 'failed with status code 502' 가짜 Error(로거 내부 스택)를 val.err에 넣는다. 진짜 원인은 code와
+      // errorHandler의 'unhandled error' 줄에 있으니 빼고 응답 시간만 남긴다
+      customErrorObject: (req, res, _err, val) => ({ durationMs: val.durationMs, ...requestFields(req as Request, res as Response) }),
     }),
   )
   app.use(express.json())

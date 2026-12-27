@@ -1,11 +1,11 @@
 // payment-api에 결제 트래픽을 계속 보낸다. 로그가 Loki로 쌓이고 Grafana에서 본다.
 //   npm run traffic                       평소 트래픽 (Ctrl+C로 끔)
-//   npm run traffic -- --incident         처음 60초 동안 카드사 장애·지연을 늘렸다가 평소로
+//   npm run traffic -- --incident         처음 120초 동안 카드사 장애·지연을 늘렸다가 평소로
 //   INCIDENT_SECONDS=15 npm run traffic -- --incident
 const BASE = process.env.BASE_URL ?? 'http://localhost:4000'
 const FLOWS_PER_SECOND = 5
 const INCIDENT = process.argv.includes('--incident')
-const INCIDENT_MS = Number(process.env.INCIDENT_SECONDS ?? 60) * 1000
+const INCIDENT_MS = Number(process.env.INCIDENT_SECONDS ?? 120) * 1000
 const startedAt = Date.now()
 
 const counts = new Map<string, number>() // "POST /confirm 502" → 개수

@@ -58,6 +58,13 @@ describe('request logging', () => {
     expect(lastRequest()).toMatchObject({ level: 'error', status: 502, code: 'CARD_UNAVAILABLE' })
   })
 
+  it('5xx line has no fake err/stack from pino-http', async () => {
+    const p = await readyPayment()
+    await request(app).post('/v1/payments/confirm').set('Idempotency-Key', 'k1').set('X-Fake-Card', 'fail').send(p)
+    await tick()
+    expect(lastRequest()).not.toHaveProperty('err')
+  })
+
   it('409 already approved → warn', async () => {
     const p = await readyPayment()
     await request(app).post('/v1/payments/confirm').set('Idempotency-Key', 'k1').send(p)
