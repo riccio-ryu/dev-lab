@@ -16,27 +16,32 @@ export class HttpError extends Error {
   }
 }
 
-export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
+export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
+  // 요청 로그(pino-http)에 에러 코드가 남도록 res.locals에도 넣는다
+  const reply = (status: number, code: string, message: string) => {
+    res.locals.code = code
+    res.status(status).json({ code, message })
+  }
   if (err instanceof HttpError) {
-    res.status(err.status).json({ code: err.code, message: err.message })
+    reply(err.status, err.code, err.message)
     return
   }
   // express.json()이 잘못된 JSON 본문을 만나면 type 'entity.parse.failed'인 SyntaxError를 던진다
   if (err?.type === 'entity.parse.failed') {
-    res.status(400).json({ code: 'INVALID_JSON', message: '요청 본문이 올바른 JSON이 아닙니다' })
+    reply(400, 'INVALID_JSON', '요청 본문이 올바른 JSON이 아닙니다')
     return
   }
   // 그 밖의 본문 오류(100kb 초과 → 413, 지원하지 않는 charset → 415 등)는 express가 정한 4xx 상태를 그대로 쓴다
   if (typeof err?.type === 'string' && typeof err?.status === 'number' && err.status >= 400 && err.status < 500) {
     const code = err.type === 'entity.too.large' ? 'PAYLOAD_TOO_LARGE' : 'INVALID_BODY'
-    res.status(err.status).json({ code, message: '요청 본문을 읽을 수 없습니다' })
+    reply(err.status, code, '요청 본문을 읽을 수 없습니다')
     return
   }
   // ✍️ 사용자가 아직 채우지 않은 함수
   if (err instanceof Error && err.message.startsWith('TODO: ✍️')) {
-    res.status(501).json({ code: 'TODO', message: err.message })
+    reply(501, 'TODO', err.message)
     return
   }
-  console.error(err)
-  res.status(500).json({ code: 'INTERNAL', message: '서버 오류' })
+  req.log.error({ err }, 'unhandled error')
+  reply(500, 'INTERNAL', '서버 오류')
 }

@@ -10,5 +10,7 @@ export default defineConfig({
     globalSetup: ['test/globalSetup.ts'],
     // 테스트 파일들이 같은 DB를 TRUNCATE하므로 동시에 돌리지 않는다
     fileParallelism: false,
+    // 테스트 출력이 요청 로그로 뒤덮이지 않게 (logging.test.ts는 로거를 직접 넘긴다)
+    env: { LOG_LEVEL: 'silent' },
   },
 })
